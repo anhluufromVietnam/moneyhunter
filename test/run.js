@@ -72,6 +72,28 @@ async function call(method, path, body, headers) {
   r = await call('GET', '/v1/users', null, AH);
   ok('management list', r.status === 200 && Array.isArray(r.j.users));
 
+  const full = setCookies.map(c => c.split(';')[0]).join('; ');
+  r = await call('GET', '/v1/demo/points');
+  ok('demo points without cookie 401', r.status === 401);
+  r = await call('GET', '/v1/demo/points', null, { Cookie: full });
+  ok('demo points of user', r.status === 200 && r.j.points === 500);
+  r = await call('POST', '/v1/demo/contribute', { points: 99 }, { Cookie: full });
+  ok('demo contribute < 100 -> 400', r.status === 400);
+  r = await call('POST', '/v1/demo/contribute', { points: 200 }, { Cookie: full });
+  ok('demo contribute deducts', r.status === 200 && r.j.points === 300);
+  r = await call('POST', '/v1/demo/contribute', { points: 301 }, { Cookie: full });
+  ok('demo contribute over balance 409', r.status === 409);
+  process.env.NODE_ENV = 'production';
+  r = await call('GET', '/v1/demo/points', null, { Cookie: full });
+  ok('demo points off in production', r.status === 404);
+  delete process.env.NODE_ENV;
+
+  r = await call('GET', '/v1/prizes');
+  ok('prizes without admin 401', r.status === 401);
+  r = await call('GET', '/v1/prizes', null, AH);
+  ok('prizes list', r.status === 200 && Array.isArray(r.j.prizes));
+  ok('admin page', (await fetch(`http://127.0.0.1:${port}/admin`)).status === 200);
+
   r = await call('PATCH', '/v1/users/USR_001/turns', { delta: 1 }, AH);
   ok('management adjust +1', r.status === 200);
 

@@ -13,6 +13,9 @@ const PLAN = [
   [20, 20], [30, 25],                      // dễ chạm trần quà
 ];
 
+// Điểm Xanh giả lập của từng user, cùng thứ tự
+const POINTS = [0, 100, 99, 250, 500, 1200, 0, 100, 350, 800, 60, 150, 420, 900, 275, 640, 1500, 2000, 50, 3000];
+
 async function seedDemoUsers(store) {
   const rows = [];
   for (const [i, [earned, spent]] of PLAN.entries()) {
@@ -27,8 +30,9 @@ async function seedDemoUsers(store) {
       const r = await store.spin(userId);
       if (r.error) throw new Error(`${userId}: ${r.error}`);
     }
+    await store.seedDemoPoints(userId, POINTS[i]);
     const u = await store.getUser(userId);
-    rows.push({ userId, turns: u.turns, earned: u.totalEarned, spent: u.totalSpent, gifts: u.gifts.length });
+    rows.push({ userId, turns: u.turns, earned: u.totalEarned, spent: u.totalSpent, gifts: u.gifts.length, points: await store.getDemoPoints(userId) });
   }
   return rows;
 }

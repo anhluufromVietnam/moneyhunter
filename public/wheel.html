@@ -666,17 +666,22 @@ function toast(msg) {
    Đóng góp ngay trong sheet, theo môi trường:
    1. My Green gắn window.MoneyHunterHost = { getPoints(), contribute(points) } (đều trả Promise) trước khi mở trang:
       contribute trừ điểm và backend My Green gọi /v1/trigger; trang chỉ đọc lại /v1/session.
-   2. localhost: điểm giả lập, cộng lượt bằng /v1/trigger với khóa TEST.
+   2. localhost: điểm giả lập riêng từng user, lưu ở server (/v1/demo/*; production trả 404).
    3. Còn lại: dẫn về My Green. Không đặt khóa đối tác thật ở đây, vì ai cũng đọc được và tự cộng lượt. */
 const host = () => window.MoneyHunterHost;
 const canContribute = () => S.phase === "ready" && !!(host() || isLocal);
 const MIN_POINTS = 100; // thể lệ: mỗi lượt đóng góp từ 100 điểm
 let points = MIN_POINTS, balance = null, demoBalance = 900, contributing = false;
+async function demoPoints() {
+  const r = await api("/v1/demo/points", { cache: "no-store" });
+  if (r.status !== 200) throw new Error(r.body.error);
+  return r.body.points;
+}
 async function loadBalance() {
   balance = null;
   renderSheet();
   if (!canContribute()) return;
-  try { balance = host() ? Number(await host().getPoints()) || 0 : demoBalance; }
+  try { balance = host() ? Number(await host().getPoints()) || 0 : mock ? demoBalance : await demoPoints(); }
   catch (_) { toast("Chưa tải được số Điểm Xanh. Vui lòng thử lại."); }
   renderSheet();
 }
@@ -699,19 +704,10 @@ function renderSheet() {
   $("sSubmit").disabled = on && (contributing || balance === null || !!err);
 }
 async function contribute(n) {
-  if (host()) {
-    await host().contribute(n);
-  } else {
-    if (!mock) {
-      const r = await api("/v1/trigger", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-Client-Id": "mygreen", "X-Api-Key": "mygreen_api_key_test" },
-        body: JSON.stringify({ userId: S.userId, amount: 1, source: "wheel-demo-contribute" })
-      });
-      if (r.status !== 200) throw new Error("trigger " + r.status);
-    } else S.turns += 1;
-    demoBalance -= n;
-  }
+  if (host()) return host().contribute(n);
+  if (mock) { S.turns += 1; demoBalance -= n; return; }
+  const r = await api("/v1/demo/contribute", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ points: n }) });
+  if (r.status !== 200) throw new Error(r.body.error);
 }
 function step(d) { // đưa về khoảng hợp lệ nếu đang gõ dở số ngoài khoảng
   points = Math.max(MIN_POINTS, Math.min(balance, points + d));

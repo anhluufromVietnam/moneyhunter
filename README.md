@@ -5,7 +5,9 @@
 > Live: https://moneyhunter.nexlogvn.tech · Repo: `anhluufromVietnam/moneyhunter`
 > Auth: **Cookie HttpOnly + Secure** — token chỉ qua URL 1 lần lúc vào cửa, xong server set cookie rồi redirect về URL sạch `/wheel`.
 
-[![Node 20+](https://img.shields.io/badge/node-20%2B-green)](https://nodejs.org) [![Zero deps](https://img.shields.io/badge/deps-0%20npm%20packages-blue)](package.json) [![Tests](https://img.shields.io/badge/tests-18%2F18%20passed-brightgreen)](test/run.js)
+[![Node 20+](https://img.shields.io/badge/node-20.12%2B-green)](https://nodejs.org) [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-blue)](migrations/001_init.sql) [![Tests](https://img.shields.io/badge/tests-27%20API%20%2B%2027%20DB-brightgreen)](test/run.js)
+
+**Mục lục nhanh:** [Cách chạy](#4-cách-chạy--test) · [Database](#database-postgresql) · [Seed user demo](#seed-20-user-demo) · [Dashboard admin](#dashboard-admin) · [API](#3-api-reference) · [Tích hợp đối tác](#hướng-dẫn-tích-hợp-cho-đối-tác)
 
 ---
 
@@ -55,7 +57,7 @@ Flow cũ (dùng chung UI với My Green) chồng chéo trách nhiệm:
 ```
 ┌──────────────┐   ① trigger (+lượt)    ┌───────────────────────┐
 │ Partner App  │ ─────────────────────► │  Money Hunter Provider│
-│ (My Green…)  │   X-Client-Id/Api-Key  │  Node 20 · zero-dep   │
+│ (My Green…)  │   X-Client-Id/Api-Key  │  Node 20 · PostgreSQL │
 └──────────────┘                         │  https://moneyhunter. │
         │                              │  nexlogvn.tech        │
         │ ② /entry?userId=&token= (1 lần)│                       │
@@ -75,25 +77,30 @@ Flow cũ (dùng chung UI với My Green) chồng chéo trách nhiệm:
                                            (admin JWT, quản lý)
 ```
 
-* **Trigger (+lượt):** idempotent-ish, tạo `userId` nếu chưa tồn tại, lưu event vào `history`.
-* **Spin (−lượt + quà):** nguyên tử trong bộ nhớ — trừ 1 lượt **và** ghi quà cùng một bước. Hết lượt → `409`.
+* **Trigger (+lượt):** tạo `userId` nếu chưa tồn tại, ghi sổ cái. Header tùy chọn `Idempotency-Key` chống cộng trùng.
+* **Spin (−lượt + quà):** một transaction PostgreSQL: kiểm tra hạn mức, trừ kho, cấp mã, trừ lượt. Hết lượt → `409`. Quà được chọn đã hết kho hoặc khách chạm trần → `try_again`.
 * **Entry gate + cookie:** `/entry?userId=&token=` thiếu 1 → `401` (browser → trang 401, API → JSON). Đủ → Set-cookie HttpOnly+Secure+SameSite=Lax rồi 302 về `/wheel`. Token không ở lại URL, JS không đọc được token, chỉ gọi `GET /v1/session` để hiển thị số lượt.
 * **Quản lý:** admin JWT theo `userId`: xem summary, gifts, history, điều chỉnh lượt. `POST /logout` xóa cookie.
 
-### Trạng thái dữ liệu (demo in-memory → production DB)
+### Database (PostgreSQL)
 
-```js
-users: Map<userId, {
-  userId, turns,                      // lượt hiện có
-  totalEarned, totalSpent,            // thống kê
-  gifts: [{giftId, prizeId, label, code, expiresAt, grantedAt}],
-  history: [{type:'trigger'|'spin'|'adjust', ...}],
-  createdAt
-}>
-```
+Schema: [`migrations/001_init.sql`](migrations/001_init.sql). Lý do chọn và thiết kế: [`docs/DATABASE-PLAN.md`](docs/DATABASE-PLAN.md).
 
-> Production: thay `lib/books.js` bằng PostgreSQL/Redis — giữ nguyên 3 hàm
-> `getOrCreateUser / triggerAddTurn / spin`. Các endpoint không cần sửa.
+| Bảng | Vai trò |
+|---|---|
+| `users` | Số lượt và thống kê của từng người |
+| `turn_ledger` | Sổ cái cộng/trừ lượt; chặn sửa và xóa |
+| `prizes` | Trọng số, kho, giới hạn mỗi thuê bao |
+| `prize_codes` | Mã quà, không trùng |
+| `spins` / `gifts` | Lượt quay / quà đã phát |
+
+| Quà | Kho | Tối đa/thuê bao |
+|---|---|---|
+| `concert_ticket` | 500 cặp | 2 |
+| `voucher_50k` (Green SM), `voucher_100k` (WinMart), `voucher_be_50k` (be) | 100 mỗi loại | 1 mỗi loại |
+| `try_again` (không có quà) | – | – |
+
+Có `DATABASE_URL` thì dùng PostgreSQL. Không có thì chạy bằng bộ nhớ (chỉ để dev: mất dữ liệu khi tắt, không có hạn mức và kho). Với `NODE_ENV=production`, thiếu `DATABASE_URL` thì server không khởi động.
 
 ---
 
@@ -122,10 +129,13 @@ users: Map<userId, {
 | 8 | POST | `/v1/spin` | cookie/Bearer/body | `{userId, token? (fallback)}` | `{spinId, userId, remaining, gift}` |
 | 9 | GET | `/v1/users` | admin | — | `{users:[summary…]}` |
 | 10 | GET | `/v1/users/:userId` | admin | — | `{summary, gifts, history}` |
-| 11 | PATCH | `/v1/users/:userId/turns` | admin | `{delta:+1|-1}` | `{userId, availableTurns}` |
+| 11 | PATCH | `/v1/users/:userId/turns` | admin | `{delta}` (số nguyên) | `{userId, availableTurns}` |
+| – | GET / POST | `/v1/demo/points`, `/v1/demo/contribute` | cookie | `{points}` | Điểm Xanh giả lập theo user, tắt ở production |
+| 12 | GET | `/v1/prizes` | admin | — | `{prizes:[kho, hạn mức, số mã còn]}` (rỗng khi chạy bộ nhớ) |
+| 13 | GET | `/admin` | — (API bên trong cần admin JWT) | — | HTML dashboard |
 
 Lỗi hay gặp: `401 missing userId or token` (entry), `401 missing session cookie` (session/wheel),
-`401 missing X-Client-Id / X-Api-Key` (trigger), `401 admin token required`, `404 user not found`, `409 no turns left`.
+`401 missing X-Client-Id / X-Api-Key` (trigger), `401 admin token required`, `404 user not found`, `409 no turns left`, `503 service unavailable` (mất kết nối database).
 
 ### Ví dụ curl (live)
 
@@ -158,24 +168,113 @@ curl -s $BASE/v1/users/USR_001 -H "Authorization: Bearer $TOKEN"
 
 ## 4. Cách chạy & test
 
-### Local
+### Yêu cầu
+
+Node ≥ 20.12. Docker Desktop nếu chạy PostgreSQL trên máy cá nhân.
+
+### Chạy nhanh, không cần database
 
 ```bash
-npm start          # node server.js → http://localhost:8787
-npm test           # 18 tests toàn trình, không cần dependency
-open http://localhost:8787/demo
-# vào app bằng deep link 1 lần (token qua URL), xong tự về /wheel sạch
-open "http://localhost:8787/entry?userId=USR_001&token=<JWT>"
+npm install
+npm start          # http://localhost:8787
 ```
 
-> Zero dependency — chỉ cần Node ≥ 18. Không cần `npm install`.
+Dữ liệu nằm trong bộ nhớ, có sẵn `USR_001` (2 lượt) và `USR_002`.
+
+### Chạy đầy đủ với PostgreSQL
+
+1. Cài thư viện, bật PostgreSQL (cổng `55432`) và tạo database dev (chỉ lần đầu):
+
+```bash
+npm install
+docker compose up -d --wait
+docker compose exec -T db psql -U mh_dev -d postgres -c "CREATE DATABASE moneyhunter_dev"
+```
+
+2. Tạo file `.env` ở thư mục gốc (đã nằm trong `.gitignore`, server và các script tự đọc):
+
+```ini
+DATABASE_URL=postgres://mh_dev:mh_dev_only@127.0.0.1:55432/moneyhunter_dev
+```
+
+3. Tạo bảng, seed user demo và chạy:
+
+```bash
+npm run migrate
+npm run seed:demo
+npm start
+```
+
+| Trang | Địa chỉ |
+|---|---|
+| Dashboard admin | http://localhost:8787/admin |
+| Trang demo vận hành | http://localhost:8787/demo |
+| Vòng quay | mở link in ra khi `npm start` (`Entry example`), đổi `userId` nếu cần |
+
+Vào thẳng vòng quay bằng một user demo (PowerShell):
+
+```powershell
+Start-Process ("http://localhost:8787/entry?userId=DEMO_016&token=" + (Invoke-RestMethod http://localhost:8787/token-demo).token)
+```
+
+Tắt database: `docker compose down` (**xóa luôn dữ liệu**, lần sau phải tạo lại database). Muốn giữ dữ liệu: `docker compose stop`.
+
+### Seed 20 user demo
+
+`npm run seed:demo` tạo `DEMO_001` … `DEMO_020`. Chạy lại không cộng thêm. Script từ chối production và database không phải `*_dev` / `*_test` trên máy cá nhân, vì seed trừ kho quà. Mỗi user có số Điểm Xanh giả lập riêng (0–3.000); user khác mặc định 0. Quà ngẫu nhiên, mã không có giá trị.
+
+| User | Tình huống |
+|---|---|
+| 001–002 | Chưa có lượt |
+| 003–006 | Còn lượt, chưa quay |
+| 007–010 | Đã hết lượt |
+| 011–016 | Đang chơi dở |
+| 017–018 | Chơi nhiều |
+| 019–020 | Quay 20 và 25 lần, dễ chạm trần quà |
+
+### Dashboard admin
+
+Mở `/admin` và nhập admin JWT. Trên localhost có nút **Dùng token demo**. Tạo token bằng tay (dùng đúng `JWT_SECRET` của server, hạn 24 giờ):
+
+```bash
+node -e "require('./lib/env');console.log(require('./lib/auth').sign({scope:'admin',sub:'admin'}))"
+```
+
+* Tổng quan người dùng, lượt, quà; kho từng loại quà (cần PostgreSQL).
+* Tìm, lọc, sắp xếp, phân trang người dùng; xuất CSV.
+* Chi tiết: quà (mã được che), lịch sử, cộng/trừ lượt có xác nhận.
+
+Token chỉ lưu trong `sessionStorage` của tab và bị xóa khi đăng xuất.
+
+### Lệnh
+
+| Lệnh | Việc |
+|---|---|
+| `npm start` | Chạy server |
+| `npm run migrate` | Tạo/cập nhật bảng |
+| `npm run seed:demo` | Tạo 20 user demo |
+| `npm run codes:import -- <prize_id> <file>` | Nhập mã quà thật, mỗi dòng một mã |
+| `npm run reconcile` | Đối soát lượt, kho, mã; lệch thì exit 1 |
+| `npm test` | 27 test API (chạy bộ nhớ nếu shell không có `DATABASE_URL`) |
+| `npm run test:pg` | 27 test database. **Xóa sạch** database `moneyhunter_test` |
+
+### Biến môi trường
+
+| Biến | Mô tả |
+|---|---|
+| `DATABASE_URL` | Kết nối PostgreSQL, bắt buộc ở production |
+| `PRIZE_CODE_MODE` | `generate` (mặc định, tự sinh mã) hoặc `pool` (mã thật đã nhập) |
+| `PORT` | Mặc định `8787` |
+| `JWT_SECRET`, `MYGREEN_API_KEY` | Phải đổi ở production |
+| `SEED_DEMO=1` | Thêm `USR_001`, `USR_002` vào PostgreSQL khi khởi động (bị bỏ qua ở production) |
 
 ### Production (Lightsail `nexlog-prod` · `54.169.224.21`)
 
 ```bash
 ssh -i ~/.ssh/nexlog-2026.pem ubuntu@54.169.224.21
 cd ~/moneyhunter
-npm test
+npm ci --omit=dev
+npm run migrate      # cần DATABASE_URL trong .env
 pm2 restart moneyhunter && pm2 save
 ```
 
@@ -185,6 +284,13 @@ pm2 restart moneyhunter && pm2 save
 * DNS: `cloudflared tunnel route dns nexlog moneyhunter.nexlogvn.tech`.
 
 ---
+
+### ⚠️ Phải xử lý trước go-live
+
+* `/token-demo` đang cấp token admin công khai; link vào vòng quay mẫu cũng chứa token admin. Cần khóa và thay bằng token riêng cho người chơi.
+* Đổi `JWT_SECRET`, `MYGREEN_API_KEY`; đặt `PRIZE_CODE_MODE=pool` và nhập mã thật.
+* Chốt tỷ lệ trúng: hiện `try_again` có trọng số 0.
+* Chưa có: backup, gửi SMS, chặn theo thời gian chương trình, tài khoản admin riêng, xóa user (API `DELETE` chưa xóa thật).
 
 ## 5. Trang demo & màn quay
 
@@ -232,7 +338,8 @@ User quay trong `/wheel` → JS tự gọi `POST /v1/spin` kèm cookie → 1 lư
 | `/entry?userId=&token=` | **Gắn vào app đối tác** (icon quay thưởng) | Cửa duy nhất token qua URL; xong set cookie + 302 `/wheel` sạch |
 | `/wheel` | Màn quay thực tế sau khi đã có cookie | Đừng gắn trực tiếp — chưa có cookie sẽ về `401` |
 | `/demo` | Dev test toàn trình (trigger/entry/spin/mgmt) | Không cho user thật dùng |
-| `/healthz` | Giám sát uptime | Trả `{"ok":true}` |
+| `/admin` | Quản trị người dùng | Cần admin JWT |
+| `/healthz` | Giám sát uptime | Trả `{"ok":true}`; mất database → `503` |
 
 ### E. Lỗi thường gặp
 
@@ -247,10 +354,10 @@ User quay trong `/wheel` → JS tự gọi `POST /v1/spin` kèm cookie → 1 lư
 
 | Việc | Chi tiết |
 |---|---|
-| DB thay in-memory | `lib/books.js` → Postgres + unique `userId`, transaction cho `spin` |
+| DB thay in-memory | ✅ Đã có PostgreSQL; còn backup và staging |
 | JWT prod | `JWT_SECRET` env riêng, RS256, refresh token, rotation |
 | Partner mgmt | `X-Api-Key` quản lý theo partner, rate-limit, IP allowlist |
-| Quà thật | Prize pool + mã quà phát qua SMS/webhook thay vì random code demo |
+| Quà thật | Đã có kho mã (`PRIZE_CODE_MODE=pool`); còn gửi SMS/webhook |
 | Vận hành | `.env`, Dockerfile, CI (`npm test` + deploy PM2/systemd), log tập trung |
 
 ---
@@ -263,18 +370,30 @@ moneyhunter/
 ├── lib/
 │   ├── auth.js          # JWT HS256 sign/verify
 │   ├── session.js       # HttpOnly cookie mh_session/mh_uid (set/parse/clear)
-│   ├── books.js         # store users/turns/gifts (in-memory)
-│   └── router.js        # tất cả route /v1/* + /entry + /wheel + static demo
+│   ├── env.js           # nạp .env
+│   ├── store.js         # chọn PostgreSQL hoặc bộ nhớ
+│   ├── store-pg.js      # lượt, quà, kho trên PostgreSQL
+│   ├── books.js         # bản bộ nhớ cho dev
+│   ├── migrate.js       # chạy migrations/*.sql
+│   └── router.js        # tất cả route
+├── migrations/          # schema SQL
+├── scripts/             # migrate, seed-demo, import-codes, reconcile
 ├── public/
-│   ├── wheel.html       # màn quay thực tế — chỉ đọc cookie, URL sạch (/wheel)
-│   └── index.html       # trang demo vận hành (3 cột) — chỉ cho dev
-├── test/run.js          # 18 tests end-to-end (fetch, không cần test framework)
+│   ├── wheel.html       # màn quay (/wheel)
+│   ├── admin.html       # dashboard admin (/admin)
+│   └── index.html       # trang demo vận hành, chỉ cho dev
+├── asset/               # hình ảnh giao diện
+├── test/run.js          # 27 test API
+├── test/pg.js           # 27 test PostgreSQL
 ├── docs/
+│   ├── DATABASE-PLAN.md # lựa chọn và thiết kế database
+│   ├── FLOW-UI-PLAN.md  # flow và giao diện
 │   ├── API.md           # chi tiết request/response
 │   ├── DEPLOY.md        # hướng dẫn deploy Lightsail + tunnel
 │   └── TEAM-ROADMAP.md  # phân việc expert / fresh + sprint plan
 ├── ecosystem.config.js  # PM2
-└── package.json         # zero deps
+├── docker-compose.yml   # PostgreSQL cho dev/test
+└── package.json
 ```
 
 *Xem [`docs/API.md`](docs/API.md) để xem schema đầy đủ và [`docs/DEPLOY.md`](docs/DEPLOY.md) để deploy từ đầu.*

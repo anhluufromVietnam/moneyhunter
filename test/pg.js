@@ -16,7 +16,7 @@ const all = (n, fn) => Promise.all(Array.from({ length: n }, (_, i) => fn(i)));
   const admin = new Pool({ connectionString: url });
   const q = (sql, a) => admin.query(sql, a);
   await q('DROP SCHEMA public CASCADE'); await q('CREATE SCHEMA public');
-  ok('migrate applies', (await migrate(admin)).length === 1);
+  ok('migrate applies', (await migrate(admin)).length === 2);
   ok('migrate idempotent', (await migrate(admin)).length === 0);
   const s = createStore(url, { codeMode: 'generate', max: 20 });
   const only = (id) => q('UPDATE prizes SET weight = CASE WHEN prize_id = $1 THEN 1 ELSE 0 END', [id]);
@@ -80,6 +80,11 @@ const all = (n, fn) => Promise.all(Array.from({ length: n }, (_, i) => fn(i)));
   await blocker.query('ROLLBACK'); blocker.release();
   ok('connection killed mid-spin keeps the turn', killed === 1 && (await pending) && (await s.getUser('crash')).turns === 1);
   ok('pool recovers after kill', !!(await s.spin('crash')).gift.code);
+
+  await s.triggerAddTurn('pts', 1); await s.seedDemoPoints('pts', 350);
+  const r6 = await all(10, () => s.demoContribute('pts', 100));
+  ok('demo points: 350 -> 3 contributions', r6.filter((r) => !r.error).length === 3 && (await s.getDemoPoints('pts')) === 50 && (await s.getUser('pts')).turns === 4);
+  ok('demo points are per user', (await s.getDemoPoints('crash')) === 0 && (await s.demoContribute('crash', 100)).status === 409);
 
   ok('ledger is append-only', await throws(() => q('UPDATE turn_ledger SET delta = 9')) && await throws(() => q('DELETE FROM turn_ledger')));
   ok('adjust cannot go negative', !!(await s.adjustTurns('crash', -5)).error);
