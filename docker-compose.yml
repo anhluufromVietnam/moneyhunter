@@ -1,0 +1,13 @@
+# PostgreSQL cho dev/test trên máy cá nhân (không dùng cho production)
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: mh_dev
+      POSTGRES_PASSWORD: mh_dev_only
+      POSTGRES_DB: moneyhunter_test
+    ports: ["127.0.0.1:55432:5432"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "mh_dev", "-d", "moneyhunter_test"]
+      interval: 2s
+      retries: 20

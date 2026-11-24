@@ -37,7 +37,8 @@ async function call(method, path, body, headers) {
   ok('entry browser location clean', (entryRes.headers.get('location') || '').startsWith('/wheel'));
   const cookieHdr = sessionCookie ? sessionCookie.split(';')[0] : '';
   const wheelRes = await fetch(`http://127.0.0.1:${port}/wheel`, { headers: { Cookie: cookieHdr } });
-  ok('wheel with cookie 200', wheelRes.status === 200 && (await wheelRes.text()).includes('Quay ngay'));
+  const wheelHtml = await wheelRes.text();
+  ok('wheel with cookie 200', wheelRes.status === 200 && wheelHtml.includes('my-lucky') && wheelHtml.includes('Săn quà ngay'));
   const wheelNoCookie = await fetch(`http://127.0.0.1:${port}/wheel`, { redirect: 'manual' });
   ok('wheel no cookie redirects', wheelNoCookie.status === 302);
   const logoutRes = await fetch(`http://127.0.0.1:${port}/logout`, { method: 'POST', headers: { Cookie: cookieHdr } });
@@ -76,5 +77,6 @@ async function call(method, path, body, headers) {
 
   console.log(`\n${pass}/${count} passed`);
   await stop();
+  await require('../lib/store').close();
   if (pass !== count) process.exit(1);
 })();

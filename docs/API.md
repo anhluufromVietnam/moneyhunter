@@ -159,3 +159,9 @@ Không có admin token → `401 {"error":"admin token required"}` trên cả 3 e
 * `SameSite=Lax` — chặn gửi cookie khi bị iframe/endpoint lạ POST qua.
 * `Max-Age=86400` + `Cache-Control: no-store` trên `/wheel` — không cache màn quay.
 * Logout xóa cookie (`Max-Age=0`). Thiếu cookie → `/wheel` 302 về `/entry` (401 page).
+
+## 10. Bổ sung khi dùng PostgreSQL
+
+- `POST /v1/trigger` nhận header tùy chọn `Idempotency-Key` (tối đa 200 ký tự, nên dùng mã giao dịch đóng góp). Gửi lại cùng khóa không cộng thêm; dùng khóa cho user/amount khác trả 409.
+- `POST /v1/spin` khi quà được chọn đã hết hoặc khách chạm trần trả `gift` với `prizeId: "try_again"`, `giftId`, `code`, `expiresAt` là `null`.
+- Mất kết nối DB trả 503; `/healthz` cũng trả 503.

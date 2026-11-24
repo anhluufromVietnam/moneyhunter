@@ -1,0 +1,105 @@
+// TEST_DATABASE_URL=postgres://.../xxx_test npm run test:pg   (XÓA SẠCH schema public của database đó)
+const { Pool } = require('pg');
+const { migrate } = require('../lib/migrate');
+const { createStore } = require('../lib/store-pg');
+const { importCodes } = require('../scripts/import-codes');
+const { reconcile } = require('../scripts/reconcile');
+
+const url = process.env.TEST_DATABASE_URL || 'postgres://mh_dev:mh_dev_only@127.0.0.1:55432/moneyhunter_test';
+if (!new URL(url).pathname.endsWith('_test')) throw new Error('database name must end with _test');
+let count = 0, pass = 0;
+const ok = (name, cond) => { count++; if (cond) pass++; console.log(`${cond ? '✔' : '✖'} ${name}`); };
+const throws = async (fn) => { try { await fn(); return false; } catch { return true; } };
+const all = (n, fn) => Promise.all(Array.from({ length: n }, (_, i) => fn(i)));
+
+(async () => {
+  const admin = new Pool({ connectionString: url });
+  const q = (sql, a) => admin.query(sql, a);
+  await q('DROP SCHEMA public CASCADE'); await q('CREATE SCHEMA public');
+  ok('migrate applies', (await migrate(admin)).length === 1);
+  ok('migrate idempotent', (await migrate(admin)).length === 0);
+  const s = createStore(url, { codeMode: 'generate', max: 20 });
+  const only = (id) => q('UPDATE prizes SET weight = CASE WHEN prize_id = $1 THEN 1 ELSE 0 END', [id]);
+  const stock = (id, n) => q('UPDATE prizes SET stock_total = $2 WHERE prize_id = $1', [id, n]);
+
+  await s.triggerAddTurn('one', 1);
+  const r1 = await all(100, () => s.spin('one'));
+  ok('100 concurrent spins, 1 turn -> 1 success', r1.filter((r) => !r.error).length === 1 && r1.filter((r) => r.status === 409).length === 99);
+
+  await all(100, () => s.triggerAddTurn('many', 1));
+  ok('100 concurrent triggers add up', (await s.getUser('many')).turns === 100);
+  const r2 = await all(100, () => s.spin('many'));
+  const gifts = (await s.getUser('many')).gifts;
+  const n = (id) => gifts.filter((g) => g.prizeId === id).length;
+  ok('limits: 2 tickets, 1 of each voucher', n('concert_ticket') <= 2 && ['voucher_50k', 'voucher_100k', 'voucher_be_50k'].every((v) => n(v) <= 1));
+  const miss = r2.find((r) => r.gift.prizeId === 'try_again');
+  ok('over limit -> try_again, not in gifts', miss && miss.gift.code === null && !gifts.some((g) => g.prizeId === 'try_again'));
+
+  await only('voucher_be_50k');
+  const used = (await q("SELECT stock_used FROM prizes WHERE prize_id = 'voucher_be_50k'")).rows[0].stock_used;
+  await stock('voucher_be_50k', used + 10);
+  await all(1000, (i) => s.triggerAddTurn('crowd' + i, 1));
+  const r3 = await all(1000, (i) => s.spin('crowd' + i));
+  const won = r3.filter((r) => r.gift && r.gift.code);
+  ok('1000 users, 10 gifts -> exactly 10, unique codes', won.length === 10 && new Set(won.map((r) => r.gift.code)).size === 10 && r3.every((r) => !r.error));
+
+  const key = { partnerId: 'mygreen', requestKey: 'tx-1' };
+  const r4 = await all(10, () => s.triggerAddTurn('idem', 1, 'x', key));
+  ok('same Idempotency-Key x10 -> added once', r4.every((r) => r.availableTurns === 1) && (await s.getUser('idem')).turns === 1);
+  ok('key reused for other user -> 409', (await s.triggerAddTurn('idem2', 1, 'x', key)).status === 409);
+  ok('rejected reuse leaves no user', (await s.getUser('idem2')) === null);
+
+  const p = createStore(url, { codeMode: 'pool', max: 20 });
+  await only('voucher_100k'); await stock('voucher_100k', 100);
+  ok('import codes', (await importCodes(admin, 'voucher_100k', '﻿REAL-1\r\nREAL-2\r\nREAL-3\r\n')) === 3);
+  ok('import rejects duplicates atomically', await throws(() => importCodes(admin, 'voucher_100k', 'REAL-4\nREAL-1')) && !(await q("SELECT 1 FROM prize_codes WHERE code = 'REAL-4'")).rowCount);
+  ok('import rejects CSV columns', await throws(() => importCodes(admin, 'voucher_100k', 'A,B')));
+  const log = console.error; console.error = () => {};
+  await all(50, (i) => s.triggerAddTurn('pool' + i, 1));
+  const r5 = await all(50, (i) => p.spin('pool' + i));
+  console.error = log;
+  ok('pool mode: 3 codes -> 3 winners', r5.filter((r) => r.gift.code).map((r) => r.gift.code).sort().join() === 'REAL-1,REAL-2,REAL-3');
+
+  await s.triggerAddTurn('crash', 1); await only('voucher_50k'); await stock('voucher_50k', 100);
+  await q("ALTER TABLE gifts ADD CONSTRAINT boom CHECK (user_id <> 'crash')");
+  const before = (await q("SELECT stock_used FROM prizes WHERE prize_id = 'voucher_50k'")).rows[0].stock_used;
+  const failed = await throws(() => s.spin('crash'));
+  await q('ALTER TABLE gifts DROP CONSTRAINT boom');
+  const after = (await q("SELECT stock_used FROM prizes WHERE prize_id = 'voucher_50k'")).rows[0].stock_used;
+  ok('failure mid-spin rolls back turn and stock', failed && (await s.getUser('crash')).turns === 1 && before === after);
+
+  // Mất kết nối giữa transaction: giữ khóa dòng kho để lượt quay phải chờ, rồi cắt backend của nó.
+  const blocker = await admin.connect();
+  await blocker.query('BEGIN'); await blocker.query("SELECT 1 FROM prizes WHERE prize_id = 'voucher_50k' FOR UPDATE");
+  const pending = throws(() => s.spin('crash'));
+  let killed = 0;
+  for (let i = 0; i < 50 && !killed; i++) {
+    await new Promise((r) => setTimeout(r, 50));
+    killed = (await q("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE 'UPDATE prizes%'")).rowCount;
+  }
+  await blocker.query('ROLLBACK'); blocker.release();
+  ok('connection killed mid-spin keeps the turn', killed === 1 && (await pending) && (await s.getUser('crash')).turns === 1);
+  ok('pool recovers after kill', !!(await s.spin('crash')).gift.code);
+
+  ok('ledger is append-only', await throws(() => q('UPDATE turn_ledger SET delta = 9')) && await throws(() => q('DELETE FROM turn_ledger')));
+  ok('adjust cannot go negative', !!(await s.adjustTurns('crash', -5)).error);
+  ok('bad input rejected, no crash', !!(await s.triggerAddTurn('a\0b', 1)).error && !!(await s.triggerAddTurn('x', 3e9)).error && !!(await s.triggerAddTurn('x', 0)).error && (await s.spin(5)).status === 404);
+  await s.triggerAddTurn('big', 2147483647);
+  ok('int overflow rejected', !!(await s.triggerAddTurn('big', 1)).error);
+  const hist = (await s.getUser('crash')).history;
+  ok('history shape', hist[0].type === 'trigger' && hist[0].amount === 1 && hist[1].type === 'spin' && !!hist[1].code);
+  const s2 = createStore(url);
+  ok('data survives restart', (await s2.getUser('many')).gifts.length === gifts.length);
+  const bad = await reconcile(admin);
+  ok('reconcile clean ' + JSON.stringify(bad), !Object.keys(bad).length);
+  await Promise.all([s.close(), p.close(), s2.close()]);
+
+  // Trả DB về trạng thái mới để chạy test API
+  await q('DROP SCHEMA public CASCADE'); await q('CREATE SCHEMA public');
+  await migrate(admin);
+  const s3 = createStore(url); await s3.seedDemo(); await s3.seedDemo();
+  ok('seedDemo idempotent', (await s3.getUser('USR_001')).turns === 2);
+  await s3.close(); await admin.end();
+  console.log(`\n${pass}/${count} passed`);
+  if (pass !== count) process.exit(1);
+})().catch((e) => { console.error(e); process.exit(1); });

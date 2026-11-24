@@ -83,4 +83,23 @@ sudo systemctl restart cloudflared
 
 * Không commit secret (`JWT_SECRET`, API key production, `~/.ssh/*.pem`) vào git — xem `.gitignore`.
 * `/token-demo` chỉ phục vụ `/demo` — tắt ở production.
-* Dữ liệu hiện in-memory → restart server là reset. Chưa dùng cho hệ thống tính tiền thật.
+* Production bắt buộc có `DATABASE_URL`; chỉ dev không có biến này mới dùng bộ nhớ.
+
+## 7. PostgreSQL
+
+Đặt trong `~/moneyhunter/.env` (chmod 600, không commit):
+
+| Biến | Mô tả |
+|---|---|
+| `DATABASE_URL` | `postgres://user:pass@127.0.0.1:5432/moneyhunter` |
+| `PRIZE_CODE_MODE` | `pool`: mã thật đã nhập (dùng cho go-live); `generate`: tự sinh (mặc định) |
+
+```bash
+npm ci --omit=dev
+npm run migrate                                   # trước khi restart
+npm run codes:import -- voucher_50k ma-green-sm.txt   # mỗi dòng một mã
+npm run reconcile                                 # đối soát, lệch thì exit 1
+pm2 restart moneyhunter
+```
+
+Test trên máy cá nhân (xóa sạch DB `*_test`): `docker compose up -d --wait && npm run test:pg`
