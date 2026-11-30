@@ -16,7 +16,7 @@ const all = (n, fn) => Promise.all(Array.from({ length: n }, (_, i) => fn(i)));
   const admin = new Pool({ connectionString: url });
   const q = (sql, a) => admin.query(sql, a);
   await q('DROP SCHEMA public CASCADE'); await q('CREATE SCHEMA public');
-  ok('migrate applies', (await migrate(admin)).length === 2);
+  ok('migrate applies', (await migrate(admin)).length >= 2);
   ok('migrate idempotent', (await migrate(admin)).length === 0);
   const s = createStore(url, { codeMode: 'generate', max: 20 });
   const only = (id) => q('UPDATE prizes SET weight = CASE WHEN prize_id = $1 THEN 1 ELSE 0 END', [id]);

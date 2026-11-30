@@ -253,6 +253,7 @@ dialog.sheet[open] { transform: none; }
 }
 @media (max-width: 359px) { .nav button { height: 50px; top: 6px; } }
 @media (max-width: 420px) { .gift { grid-template-columns: 64px 1fr; gap: 10px; } .gift > img { width: 64px; } .mini { font-size: 13px; padding: 0 10px; } }
+.main-tabs{position:relative;z-index:6;display:flex;width:min(430px,calc(100vw - 24px));gap:8px;margin:0 auto 8px;padding:5px;border-radius:99px;background:#fffffff0;box-shadow:0 3px 12px #0b4a1c40}.main-tabs button{flex:1;min-height:46px;border-radius:99px;font-weight:900;color:var(--green-800);font-size:15px}.main-tabs button[aria-selected="true"]{background:linear-gradient(#1d8c34,#0c6f26);color:#fff}.happy-wrap{width:min(480px,100%);display:flex;flex-direction:column;gap:12px;align-items:stretch}.hh-card{background:#fffffff2;border-radius:20px;padding:16px;text-align:left;box-shadow:0 4px 16px #0b4a1c24}.hh-card h3{color:var(--green-800);font-size:19px;margin-bottom:6px}.hh-meta{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;font-size:14px;color:var(--muted);margin:10px 0}.hh-meta b{color:var(--green-800)}.hh-status{font-weight:900;color:var(--green-700);margin-top:6px}.hh-claim{width:100%;min-height:50px;border-radius:99px;background:linear-gradient(#2c9f44,#0c7a28);color:#fff;font-weight:900;font-size:18px;box-shadow:0 4px 0 #07501a}.hh-claim:disabled{filter:grayscale(.4);opacity:.65}.blessing-result{white-space:pre-line}.game-body{width:100%;display:flex;flex-direction:column;align-items:center}.game-body[hidden]{display:none}
 /* Điện thoại xoay ngang: hai cột */
 @media (max-height: 500px) and (min-aspect-ratio: 1/1) {
   :root { --u: min(1.36svh, .72vw); --k: 1.2; }
@@ -286,10 +287,16 @@ dialog.sheet[open] { transform: none; }
 </head>
 <body>
 <main class="home">
+  <nav class="main-tabs" aria-label="Gameplay">
+    <button id="tabWheel" type="button" aria-selected="true">🎡 Vòng quay</button>
+    <button id="tabHappy" type="button" aria-selected="false">⏰ Happy Hour</button>
+    <button id="tabMine" type="button" aria-selected="false" data-go="#qua-cua-toi">🎁 Quà của tôi</button>
+  </nav>
   <nav class="nav" aria-label="Thông tin chương trình">
     <button id="navRules" type="button" data-go="#the-le"><img src="/asset/elements/icon_the_le_64.png" alt="">Thể lệ</button>
     <button id="navGifts" type="button" data-go="#qua-cua-toi"><img src="/asset/elements/ve_sao_nhap_ngu_512.png" alt="">Quà của tôi<span class="count" id="giftCount" hidden></span></button>
   </nav>
+  <div class="game-body" id="paneWheel">
   <header class="head">
     <img class="logo" src="/asset/elements/money_hunter_256.png" alt="">
     <h1>Money Hunter</h1>
@@ -310,6 +317,13 @@ dialog.sheet[open] { transform: none; }
   </div>
   <div class="footer"><button class="cta" id="cta" type="button" disabled>Săn quà ngay</button>
     <button class="back" id="backBtn" type="button" data-mygreen><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>My Green</button></div>
+  </div>
+  <section class="game-body happy-wrap" id="paneHappy" hidden aria-labelledby="happyTitle">
+    <h2 id="happyTitle" style="color:var(--green-800);font-size:28px;text-align:center">Happy Hour</h2>
+    <p style="text-align:center;font-weight:800">Săn voucher trong khung giờ vàng. Mỗi phiên có số lượng giới hạn mỗi ngày, ưu tiên người đủ điều kiện xác nhận sớm nhất.</p>
+    <div class="hh-card"><b id="hhSummary">Đang tải phiên Happy Hour…</b><div class="hh-meta"><span>Điểm Xanh của bạn: <b id="hhPoints">—</b></span><span>Lượt quay còn: <b id="hhTurns">—</b></span></div><p class="note">Điểm Xanh được tính từ tổng đóng góp đã ghi nhận qua My Green.</p></div>
+    <div id="hhList" style="display:flex;flex-direction:column;gap:12px"></div>
+  </section>
 </main>
 
 <!-- Thể lệ | Quà của tôi -->
@@ -321,16 +335,15 @@ dialog.sheet[open] { transform: none; }
     <button type="button" role="tab" id="tabGifts" aria-controls="paneGifts" data-go="#qua-cua-toi">Quà của tôi</button>
   </div>
   <div class="body" id="paneRules" role="tabpanel" aria-labelledby="tabRules" tabindex="0">
-    <div class="card">Hoàn thành giao dịch tích lũy Điểm Xanh và đóng góp từ <b>100 Điểm Xanh</b> vào quỹ/dự án cộng đồng trên My Green để nhận <b>01 lượt quay</b>. Không giới hạn số lần quay cho đến khi hết quà.<br>Thời gian: <b>05/12/2026 – 15/12/2026</b>.</div>
+    <div class="card">Hoàn thành giao dịch tích lũy Điểm Xanh và đóng góp từ <b>100 Điểm Xanh</b> vào quỹ/dự án cộng đồng trên My Green để nhận <b>01 lượt quay</b>. Vòng quay chỉ có <b>vé Concert Sao Nhập Ngũ 2026</b> và <b>lời chúc</b>. Happy Hour dùng lượt quay để đổi voucher theo từng phiên.<br>Thời gian: <b>05/12/2026 – 15/12/2026</b>.</div>
     <div class="card"><h3>Chặng 1: Di chuyển xanh</h3><ol class="steps">
       <li>Kích hoạt My Green trên Viettel Money.</li><li>Sử dụng dịch vụ di chuyển xanh trên My Green.</li><li>Tích lũy tối thiểu 100 Điểm Xanh.</li><li>Đóng góp từ 100 Điểm Xanh để nhận 01 lượt quay.</li><li>Quay và nhận quà tại Money Hunter.</li></ol></div>
     <div class="card"><h3>Chặng 2: Tài chính xanh, Thanh toán xanh</h3><ol class="steps">
       <li>Kích hoạt My Green trên Viettel Money.</li><li>Sử dụng sản phẩm, dịch vụ tài chính xanh trên My Green.</li><li>Tích lũy tối thiểu 100 Điểm Xanh.</li><li>Đóng góp từ 100 Điểm Xanh để nhận 01 lượt quay.</li><li>Quay và nhận quà tại Money Hunter.</li></ol></div>
     <div class="card"><h3>Cơ cấu quà tặng</h3><div class="prizes">
-      <img src="/asset/elements/ve_sao_nhap_ngu_512.png" alt=""><div>01 cặp vé Concert Sao Nhập Ngũ<small>500 cặp · tối đa 02 cặp/thuê bao</small></div>
-      <img src="/asset/partner-icons/green-sm/green-sm-128w.png" alt=""><div>Voucher Green SM 50.000đ<small>100 voucher · tối đa 01/thuê bao</small></div>
-      <img src="/asset/partner-icons/winmart/winmart-128w.png" alt=""><div>Voucher WinMart/WinMart+ 100.000đ<small>100 voucher · tối đa 01/thuê bao</small></div>
-      <img src="/asset/partner-icons/be/be-128w.png" alt=""><div>Voucher beTransport 50.000đ<small>100 voucher · tối đa 01/thuê bao</small></div></div></div>
+      <img src="/asset/elements/ve_sao_nhap_ngu_512.png" alt=""><div>Vòng quay: 01 cặp vé Concert Sao Nhập Ngũ<small>2 ô vé trong 12 ô · hết kho vé sẽ chuyển thành lời chúc</small></div>
+      <img src="/asset/elements/money_hunter_256.png" alt=""><div>Happy Hour sáng 10h–11h<small>50 voucher/ngày · từ 100 Điểm Xanh · tốn 1 lượt quay</small></div>
+      <img src="/asset/elements/money_hunter_256.png" alt=""><div>Happy Hour chiều 15h–16h<small>50 voucher/ngày · trên 200 Điểm Xanh · tốn 2 lượt quay</small></div></div></div>
     <div class="card"><h3>Lưu ý</h3><ul><li>Lượt quay chưa dùng được bảo lưu trong thời gian hiệu lực của chương trình.</li><li>Kết quả được đối chiếu với dữ liệu hệ thống; ảnh chụp màn hình chỉ là căn cứ hỗ trợ tra soát.</li><li>Không trao thưởng cho trường hợp gian lận, trục lợi hoặc vi phạm thể lệ.</li><li>Nhiệm vụ từng chặng là dự kiến và có thể thay đổi.</li></ul></div>
   </div>
   <div class="body" id="paneGifts" role="tabpanel" aria-labelledby="tabGifts" tabindex="0" hidden></div>
@@ -390,22 +403,13 @@ const IMG = {
   gsm: "/asset/partner-icons/green-sm/green-sm-256w.png", be: "/asset/partner-icons/be/be-256w.png",
   wm: "/asset/partner-icons/winmart/winmart-256w.png"
 };
-// id khớp prizeId của API; null là "Chúc bạn may mắn lần sau" (API hiện không trả kết quả này)
-const SLOTS = [
-  { id: "concert_ticket", img: IMG.ticket, cls: "ticket dark", text: "01 cặp vé\nconcert", fill: "dark" },
-  { id: "voucher_be_50k", img: IMG.be, text: "Đặt xe be\n50.000đ", fill: "gold" },
-  { id: null, img: IMG.clover, cls: "clover", text: "Chúc may mắn\nlần sau", fill: "mint" },
-  { id: "voucher_50k", img: IMG.gsm, text: "Green SM\n50.000đ", fill: "gold" },
-  { id: "voucher_100k", img: IMG.wm, cls: "dark", text: "WinMart\n100.000đ", fill: "dark" },
-  { id: "concert_ticket", img: IMG.ticket, cls: "ticket", text: "01 cặp vé\nconcert", fill: "gold" },
-  { id: null, img: IMG.clover, cls: "clover", text: "Chúc may mắn\nlần sau", fill: "mint" },
-  { id: "voucher_50k", img: IMG.gsm, text: "Green SM\n50.000đ", fill: "gold" }
-];
-const imgOf = id => (SLOTS.find(s => s.id === id) || SLOTS[2]).img;
+// 12 ô gameplay mới: 2 vé + 10 lời chúc. Vị trí và nhãn do API quyết định.
+let SLOTS = [];
+const imgOf = id => id === "concert_ticket" ? IMG.ticket : IMG.clover;
 const isLocal = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 const mock = isLocal && new URLSearchParams(location.search).has("mock");
 // phase: loading | ready | nosession | error
-const S = { phase: "loading", userId: "", turns: 0, gifts: [], spinning: false, seq: 0 };
+const S = { phase: "loading", userId: "", turns: 0, gifts: [], spinning: false, seq: 0, greenPoints: 0, happySessions: [], hhLoaded: false, giftsAll: null };
 
 const pad = n => String(n).padStart(2, "0");
 const day = iso => {
@@ -418,10 +422,21 @@ function el(tag, props, ...kids) {
   return e;
 }
 
+async function loadWheelConfig() {
+  if (mock) {
+    SLOTS = Array.from({length: 12}, (_, i) => ({position:i, kind:i===0||i===6?"ticket":"blessing", label:i===0||i===6?"01 cặp vé Concert Sao Nhập Ngũ 2026":"Lời chúc xanh "+(i+1), blessingId:"blessing_"+i}));
+    drawWheel(); return;
+  }
+  try { const r = await api("/v1/wheel", {cache:"no-store"}); if (r.status === 200) SLOTS = (r.body.slots || []).map(x => ({...x, id:x.kind==="ticket"?"concert_ticket":null, img:x.kind==="ticket"?IMG.ticket:IMG.clover, text:x.kind==="ticket"?"01 cặp vé\nconcert":"Lời chúc\nxanh", fill:x.kind==="ticket"?"dark":"mint", cls:x.kind==="ticket"?"ticket dark":"clover"})); } catch(_) {}
+  if (!SLOTS.length) SLOTS = Array.from({length: 12}, (_, i) => ({position:i, kind:i===0||i===6?"ticket":"blessing", label:"Lời chúc", id:i===0||i===6?"concert_ticket":null, img:i===0||i===6?IMG.ticket:IMG.clover, text:i===0||i===6?"01 cặp vé\nconcert":"Lời chúc\nxanh", fill:i===0||i===6?"dark":"mint", cls:i===0||i===6?"ticket dark":"clover"}));
+  drawWheel();
+}
+
 /* ── Vẽ vòng quay ── */
-(function draw() {
+function drawWheel() {
+  const seg = 360 / SLOTS.length;
   const pt = (r, deg) => { const a = (deg - 90) * Math.PI / 180; return (200 + r * Math.cos(a)).toFixed(2) + " " + (200 + r * Math.sin(a)).toFixed(2); };
-  const slices = SLOTS.map((s, i) => `<path d="M200 200L${pt(181, i * 45 - 22.5)}A181 181 0 0 1 ${pt(181, i * 45 + 22.5)}Z" fill="url(#f-${s.fill})" stroke="#fff7c0" stroke-width="1.5"/>`).join("");
+  const slices = SLOTS.map((s, i) => `<path d="M200 200L${pt(181, i * seg - seg / 2)}A181 181 0 0 1 ${pt(181, i * seg + seg / 2)}Z" fill="url(#f-${s.fill || (s.kind==="ticket"?"dark":"mint")})" stroke="#fff7c0" stroke-width="1.5"/>`).join("");
   const grad = (n, a, b) => `<radialGradient id="f-${n}" gradientUnits="userSpaceOnUse" cx="200" cy="200" r="181"><stop offset=".15" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient>`;
   const bulbs = Array.from({ length: 32 }, (_, i) => { const [x, y] = pt(189.5, i * 11.25 + 5.625).split(" "); return `<circle cx="${x}" cy="${y}" r="4.2" fill="#fffbe0" filter="url(#glow)"/>`; }).join("");
   $("my-lucky").innerHTML = `<div class="disc"><svg viewBox="0 0 400 400"><defs>${grad("dark", "#1f9a2d", "#08611b")}${grad("gold", "#ffe645", "#ffc60a")}${grad("mint", "#c8f5b4", "#e6f9d8")}</defs>${slices}</svg></div>
@@ -429,12 +444,13 @@ function el(tag, props, ...kids) {
     <filter id="glow" x="-100%" y="-100%" width="300%" height="300%"><feDropShadow dx="0" dy="0" stdDeviation="2" flood-color="#fff3a0"/></filter></defs>
     <circle cx="200" cy="200" r="189.5" fill="none" stroke="url(#rim)" stroke-width="20"/><circle cx="200" cy="200" r="180" fill="none" stroke="#d98a00" stroke-width="2"/><circle cx="200" cy="200" r="199" fill="none" stroke="#e79a09" stroke-width="2"/><g class="bulbs">${bulbs}</g></svg><div class="hub"></div>`;
   SLOTS.forEach((s, i) => {
-    const label = el("div", { className: "label " + (s.cls || "") }, el("img", { src: s.img, alt: "" }));
-    s.text.split("\n").forEach((t, n) => label.append(el(n && s.id ? "b" : "span", { textContent: t })));
+    const label = el("div", { className: "label " + (s.cls || "") }, el("img", { src: s.img || imgOf(s.id), alt: "" }));
+    (s.text || s.label || "").split("\n").forEach((t, n) => label.append(el(n && s.id ? "b" : "span", { textContent: t })));
     label.style.setProperty("--i", i);
+    label.style.transform = `rotate(${i * seg}deg) translateY(calc(var(--w) * -.298)) rotate(${-i * seg}deg)`;
     $("my-lucky").firstChild.append(label);
   });
-})();
+}
 
 /* ── Chuyển động ── */
 const wheel = $("my-lucky");
@@ -484,8 +500,8 @@ function land(target, turns) {
     });
   });
 }
-const nearestSlot = () => Math.ceil(angle / 45) * 45;
-const slotAngle = i => (360 - i * 45) % 360;
+const nearestSlot = () => SLOTS.length ? Math.ceil(angle / (360 / SLOTS.length)) * (360 / SLOTS.length) : 0;
+const slotAngle = i => SLOTS.length ? (360 - i * (360 / SLOTS.length)) % 360 : 0;
 function pickSlot(id) {
   const c = SLOTS.map((s, i) => s.id === id ? i : -1).filter(i => i >= 0);
   return c.length ? c[Math.floor(Math.random() * c.length)] : -1;
@@ -504,7 +520,7 @@ async function refresh() {
   try { r = await api("/v1/session", { cache: "no-store" }); } catch (_) { r = { status: 0 }; }
   if (seq !== S.seq || S.spinning) return;
   const gained = r.status === 200 && S.phase === "ready" ? r.body.availableTurns - S.turns : 0;
-  if (r.status === 200) Object.assign(S, { phase: "ready", userId: r.body.userId, turns: r.body.availableTurns, gifts: r.body.gifts || [] });
+  if (r.status === 200) Object.assign(S, { phase: "ready", userId: r.body.userId, turns: r.body.availableTurns, gifts: r.body.gifts || [], greenPoints: r.body.greenPoints ?? S.greenPoints ?? 0 });
   else if (r.status === 401 || r.status === 404) Object.assign(S, { phase: "nosession", turns: 0, gifts: [] });
   else if (S.phase !== "ready") S.phase = "error";
   const opened = $("sheet").open && balance === null && canContribute() && !contributing;
@@ -518,8 +534,10 @@ async function refresh() {
 async function requestSpin() {
   if (mock) {
     await new Promise(r => setTimeout(r, 600));
-    const [prizeId, label] = [["concert_ticket", "01 cặp vé Concert Sao Nhập Ngũ 2026"], ["voucher_be_50k", "01 Voucher 50.000đ beTransport"], ["voucher_50k", "01 Voucher 50.000đ Green SM"], ["voucher_100k", "01 Voucher 100.000đ WinMart"]][Math.floor(Math.random() * 4)];
-    return { remaining: S.turns - 1, gift: { giftId: "mock" + Date.now(), prizeId, label, code: "MOCK-TEST", grantedAt: new Date().toISOString(), expiresAt: "2026-12-15T00:00:00Z" } };
+    const ticket = Math.random() < 2/12;
+    const prizeId = ticket ? "concert_ticket" : "try_again";
+    const label = ticket ? "01 cặp vé Concert Sao Nhập Ngũ 2026" : "Chúc bạn một ngày xanh!";
+    return { remaining: S.turns - 1, gift: { giftId: ticket ? "mock" + Date.now() : null, prizeId, label, code: ticket ? "MOCK-TEST" : null, blessing: ticket ? null : label, slotPosition: ticket ? 0 : 2, grantedAt: new Date().toISOString(), expiresAt: ticket ? "2026-12-15T00:00:00Z" : null } };
   }
   let r;
   try {
@@ -558,7 +576,7 @@ async function spin() {
   let out = null;
   try { out = await requestSpin(); } catch (e) { toast(e.message); }
   if (out) {
-    const i = pickSlot(out.gift.prizeId === "try_again" ? null : out.gift.prizeId);
+    const i = Number.isInteger(out.gift.slotPosition) ? out.gift.slotPosition : pickSlot(out.gift.prizeId === "try_again" ? null : out.gift.prizeId);
     await land(i < 0 ? nearestSlot() : slotAngle(i), 3);
     S.turns = out.remaining;
     if (out.gift.giftId && !S.gifts.some(g => g.giftId === out.gift.giftId)) S.gifts = [...S.gifts, out.gift];
@@ -585,7 +603,11 @@ function render() {
   $("backBtn").disabled = S.spinning; // không rời trang khi đang chờ kết quả
   $("giftCount").hidden = !S.gifts.length;
   $("giftCount").textContent = S.gifts.length;
-  renderGifts();
+  renderGifts(); renderHappy();
+}
+async function loadGifts() {
+  if (S.phase !== "ready") return;
+  try { const r = await api("/v1/gifts", {cache:"no-store"}); if (r.status === 200) { S.giftsAll = r.body; S.turns = r.body.availableTurns ?? S.turns; S.gifts = r.body.gifts || S.gifts; render(); loadHappy(false); } } catch(_) {}
 }
 function renderGifts() {
   const out = [];
@@ -600,7 +622,12 @@ function renderGifts() {
         el("small", { textContent: "Nhận ngày: " + day(g.grantedAt) }), g.expiresAt ? el("small", { textContent: "Hạn sử dụng: " + day(g.expiresAt) }) : null,
         el("div", { className: "acts" }, el("button", { type: "button", className: "mini", textContent: "Sao chép mã", onclick: () => copy(g.code) }),
           el("button", { type: "button", className: "mini", textContent: "Cách nhận", onclick: () => openGuide(g) }))))));
-    if (!S.gifts.length) out.push(el("div", { className: "card empty" }, el("img", { src: "/asset/elements/mascot_chu_mo_512.png", alt: "" }), el("p", { textContent: "Bạn chưa có quà nào. Quà trúng thưởng sẽ được lưu tại đây." })));
+    (S.giftsAll?.happyHour || []).forEach(g => out.push(el("div", { className:"card gift" }, el("img", { src:"/asset/elements/money_hunter_256.png", alt:"" }),
+      el("div", {}, el("b", { textContent: g.label + " · " + (g.sessionName || "") }), el("small", {}, "Mã voucher: ", el("code", { textContent:g.code || "" })), el("small", { textContent:"Nhận ngày: " + day(g.grantedAt) + " · Trạng thái: " + g.status }),
+        el("div", { className:"acts" }, el("button", { type:"button", className:"mini", textContent:"Sao chép mã", onclick:()=>copy(g.code) }))))));
+    const blessingCount = (S.giftsAll?.blessings || []).length;
+    if (blessingCount) out.push(el("div", { className:"card" }, el("b", { textContent:"Lời chúc đã nhận: " + blessingCount }), el("p", { textContent:(S.giftsAll.blessings[0]?.label || "Lời chúc") })));
+    if (!S.gifts.length && !(S.giftsAll?.happyHour || []).length) out.push(el("div", { className: "card empty" }, el("img", { src: "/asset/elements/mascot_chu_mo_512.png", alt: "" }), el("p", { textContent: "Bạn chưa có quà nào. Quà trúng thưởng sẽ được lưu tại đây." })));
   }
   $("paneGifts").replaceChildren(...out);
 }
@@ -610,8 +637,8 @@ function showResult(g) {
   $("rStars").hidden = !win;
   $("rArt").src = imgOf(g.prizeId);
   $("rArt").className = "art" + (win ? "" : " icon");
-  $("rLead").textContent = win ? "Bạn đã trúng" : "";
-  $("rName").textContent = win ? g.label : "Lượt quay này chưa có quà.";
+  $("rLead").textContent = win ? "Bạn đã trúng" : "Lời chúc dành cho bạn";
+  $("rName").textContent = win ? g.label : (g.blessing || g.label || "Chúc bạn may mắn ở lượt quay tiếp theo!");
   $("rBox").style.display = g.code ? "" : "none";
   $("rCode").textContent = g.code || "";
   $("rCopy").onclick = () => copy(g.code);
@@ -661,6 +688,53 @@ function toast(msg) {
   }
   toastTimer = setTimeout(() => { if (t.hidePopover) t.hidePopover(); else t.textContent = ""; }, 4200);
 }
+
+/* ── Happy Hour ── */
+function hhStatusText(s) { return {open:"Đang mở — săn ngay!", upcoming:"Sắp mở", ended:"Đã kết thúc hôm nay", sold_out:"Đã hết quota hôm nay", claimed:"Bạn đã săn phiên này hôm nay", disabled:"Phiên đang tắt"}[s.status] || s.status; }
+async function loadHappy(renderOnly = true) {
+  if (S.phase !== "ready" && S.phase !== "loading") return;
+  try {
+    const r = await api("/v1/happy-hours", {cache:"no-store"});
+    if (r.status === 200) { S.happySessions = r.body.sessions || []; S.turns = r.body.availableTurns; S.greenPoints = r.body.greenPoints; S.hhLoaded = true; }
+  } catch(_) {}
+  renderHappy();
+}
+function renderHappy() {
+  const list = $("hhList"); if (!list) return;
+  $("hhPoints").textContent = S.greenPoints ?? 0; $("hhTurns").textContent = S.turns;
+  $("hhSummary").textContent = S.phase !== "ready" ? "Vui lòng mở Money Hunter từ My Green để săn Happy Hour." : S.hhLoaded ? `Hôm nay có ${S.happySessions.length} phiên Happy Hour` : "Đang tải phiên Happy Hour…";
+  const nodes = S.happySessions.map(sess => {
+    const enoughPoints = (S.greenPoints || 0) >= sess.minGreenPoints;
+    const enoughTurns = S.turns >= sess.costTurns;
+    const canClaim = sess.status === "open" && enoughPoints && enoughTurns;
+    const btn = el("button", {type:"button", className:"hh-claim", disabled: !canClaim, textContent: sess.status === "claimed" ? "Đã săn phiên này" : sess.claimedByMe ? "Đã săn phiên này" : canClaim ? `Săn quà · tốn ${sess.costTurns} lượt` : sess.status === "open" ? (!enoughPoints ? "Chưa đủ Điểm Xanh" : "Chưa đủ lượt quay") : "Săn quà"});
+    btn.onclick = () => claimHappy(sess.sessionId);
+    return el("article", {className:"hh-card"}, el("h3", {textContent:sess.name}), el("p", {textContent:sess.voucherLabel + (sess.voucherAmount ? " · " + sess.voucherAmount : "")}),
+      el("div", {className:"hh-meta"}, el("span", {}, "Giờ: ", el("b", {textContent:sess.startTime + "–" + sess.endTime})), el("span", {}, "Quota hôm nay: ", el("b", {textContent:`${sess.remainingToday}/${sess.quota}`})), el("span", {}, "Điều kiện: ", el("b", {textContent:`từ ${sess.minGreenPoints} Điểm Xanh`})), el("span", {}, "Chi phí: ", el("b", {textContent:sess.costTurns + " lượt quay"}))),
+      el("p", {className:"hh-status", textContent: hhStatusText(sess) + (sess.status==="open" && !enoughPoints ? ` (Bạn có ${S.greenPoints}, cần ${sess.minGreenPoints})` : "") + (sess.status==="open" && enoughPoints && !enoughTurns ? ` (Bạn còn ${S.turns} lượt, cần ${sess.costTurns})` : "")}), btn);
+  });
+  list.replaceChildren(...nodes);
+}
+async function claimHappy(sessionId) {
+  if (mock) { toast("Mock: đã săn Happy Hour."); return; }
+  const r = await api(`/v1/happy-hours/${encodeURIComponent(sessionId)}/claim`, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({userId:S.userId})});
+  if (r.status === 200) { S.turns = r.body.remainingTurns; toast("Săn thành công! Mã: " + r.body.claim.code); await Promise.all([loadHappy(), loadGifts(), refresh()]); return; }
+  toast(r.body.error || "Không săn được Happy Hour.");
+  await loadHappy();
+}
+function selectMainTab(which) {
+  $("paneWheel").hidden = which !== "wheel"; $("paneHappy").hidden = which !== "happy";
+  $("tabWheel").setAttribute("aria-selected", String(which === "wheel"));
+  $("tabHappy").setAttribute("aria-selected", String(which === "happy"));
+  $("tabMine").setAttribute("aria-selected", String(which === "mine"));
+  if (which === "happy") loadHappy(); if (which === "mine") loadGifts();
+}
+$("tabWheel").addEventListener("click", () => selectMainTab("wheel"));
+$("tabHappy").addEventListener("click", () => selectMainTab("happy"));
+$("tabMine").addEventListener("click", () => selectMainTab("mine"));
+
+// tabs auto countdown refresh
+setInterval(() => { if (!$("paneHappy").hidden) loadHappy(); }, 30000);
 
 /* ── Đổi lượt quay ──
    Đóng góp ngay trong sheet, theo môi trường:
@@ -787,7 +861,7 @@ window.addEventListener("hashchange", route);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
 window.addEventListener("pageshow", e => { if (e.persisted) refresh(); });
 
-render(); route(); refresh();
+render(); route(); loadWheelConfig(); refresh();
 })();
 </script>
 </body>

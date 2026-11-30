@@ -4,99 +4,102 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Quản trị Money Hunter</title>
+<title>Quản trị Money Hunter — Loyalty Green</title>
 <link rel="icon" href="/asset/elements/leaf_128.png">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root { --g: #0f6b2b; --g2: #e6f4e7; --ink: #18271c; --mut: #56665a; --line: #dbe5dc; --bg: #f3f7f3; --red: #b3261e; }
-* { box-sizing: border-box; margin: 0; }
-[hidden] { display: none !important; }
-body { font: 500 15px/1.45 Nunito, "Segoe UI", system-ui, sans-serif; color: var(--ink); background: var(--bg); }
-button, input, select { font: inherit; color: inherit; }
-button { cursor: pointer; border: 1px solid var(--line); background: #fff; border-radius: 9px; padding: 0 14px; min-height: 40px; font-weight: 700; }
-button:hover:not(:disabled) { border-color: var(--g); }
-button:disabled { opacity: .45; cursor: default; }
-button.main { background: var(--g); border-color: var(--g); color: #fff; }
-input, select { border: 1px solid #b9c8bb; border-radius: 9px; padding: 0 12px; min-height: 40px; background: #fff; }
-:focus-visible { outline: 3px solid #57b06b; outline-offset: 1px; }
-header { background: #fff; border-bottom: 1px solid var(--line); padding: 10px 24px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-header img { height: 38px; }
-h1 { font-size: 19px; font-weight: 800; color: var(--g); margin-right: auto; }
-header small { color: var(--mut); }
-main { max-width: 1240px; margin: 0 auto; padding: 20px 24px 48px; display: grid; gap: 18px; }
-h2 { font-size: 17px; font-weight: 800; }
-.panel { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; min-width: 0; }
-.stats { display: grid; grid-template-columns: repeat(4, 1fr); padding: 0; }
-.stats div { padding: 14px 18px; border-left: 1px solid var(--line); }
-.stats div:first-child { border-left: 0; }
-.stats b { display: block; font-size: 27px; line-height: 1.2; font-weight: 800; }
-.stats span { color: var(--mut); }
-.stock { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px 28px; margin-top: 12px; }
-.stock p { display: flex; justify-content: space-between; gap: 10px; font-weight: 700; }
-.stock small { color: var(--mut); }
-.bar { height: 8px; border-radius: 9px; background: var(--g2); overflow: hidden; margin: 6px 0 3px; }
-.bar i { display: block; height: 100%; background: #2f9a48; }
-.tools { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; align-items: center; }
-.tools input { flex: 1 1 220px; }
-.scroll { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; }
-th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-th { color: var(--mut); font-size: 13.5px; padding: 0 12px; }
-th button { border: 0; background: none; padding: 0; min-height: 36px; font-size: 13.5px; color: inherit; }
-td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
-tbody tr:hover { background: #f6faf6; }
-td button { min-height: 34px; }
-.tag { padding: 2px 9px; border-radius: 99px; font-size: 13px; font-weight: 700; background: var(--g2); color: var(--g); }
-.tag.off { background: #eceeec; color: #4c574e; }
-.foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; color: var(--mut); flex-wrap: wrap; }
-.empty { padding: 28px; text-align: center; color: var(--mut); }
-.err { color: var(--red); font-weight: 700; }
-#login { max-width: 420px; margin: 12vh auto; display: grid; gap: 12px; }
-#login img { height: 64px; margin: auto; }
-#login input { width: 100%; }
-dialog { margin: 0 0 0 auto; width: min(560px, 100vw); height: 100dvh; max-height: none; max-width: none; border: 0; padding: 20px 22px 32px; overflow-y: auto; color: inherit; }
-dialog::backdrop { background: #0a2412a0; }
-.dh { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
-.dh h2 { margin-right: auto; overflow-wrap: anywhere; font-size: 20px; }
-dl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; }
-dt { color: var(--mut); font-size: 13.5px; } dd { margin: 0; font-size: 20px; font-weight: 800; }
-dialog h3 { font-size: 16px; margin: 20px 0 8px; }
-.adj { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; padding: 12px; border-radius: 12px; background: var(--bg); }
-.adj label { display: grid; gap: 4px; font-weight: 700; font-size: 14px; }
-.adj input { width: 130px; }
-.adj p { flex-basis: 100%; font-size: 14px; color: var(--mut); }
-.item { padding: 10px 0; border-bottom: 1px solid var(--line); display: flex; gap: 10px; justify-content: space-between; align-items: center; }
-.item small { color: var(--mut); display: block; }
-.item code { font: inherit; font-weight: 700; }
-.item button { min-height: 34px; flex: none; }
-#toast { position: fixed; inset: auto auto 24px 50%; transform: translateX(-50%); border: 0; border-radius: 10px; padding: 11px 18px; background: #12351d; color: #fff; }
-@media (max-width: 720px) {
-  main { padding: 14px 12px 40px; } header { padding: 10px 14px; }
-  .stats { grid-template-columns: 1fr 1fr; } .stats div:nth-child(odd) { border-left: 0; } .stats div:nth-child(n+3) { border-top: 1px solid var(--line); }
-  dl { grid-template-columns: 1fr 1fr; }
-  .opt { display: none; }
-}
+:root{--g:#0f6b2b;--g2:#e6f4e7;--ink:#18271c;--mut:#56665a;--line:#dbe5dc;--bg:#f3f7f3;--red:#b3261e;--amber:#8a6d00}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+body{font:500 15px/1.45 Nunito,"Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:9px;padding:0 14px;min-height:40px;font-weight:700}
+button:hover:not(:disabled){border-color:var(--g)}button:disabled{opacity:.45;cursor:default}
+button.main{background:var(--g);border-color:var(--g);color:#fff}
+input,select,textarea{border:1px solid #b9c8bb;border-radius:9px;padding:8px 12px;min-height:40px;background:#fff;width:100%}
+:focus-visible{outline:3px solid #57b06b;outline-offset:1px}
+header{background:#fff;border-bottom:1px solid var(--line);padding:10px 24px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header img{height:38px}h1{font-size:19px;font-weight:800;color:var(--g);margin-right:auto}
+main{max-width:1240px;margin:0 auto;padding:20px 24px 48px;display:grid;gap:18px}
+h2{font-size:17px;font-weight:800}h3{font-size:15px;margin:14px 0 8px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;min-width:0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);padding:0}
+.stats div{padding:14px 18px;border-left:1px solid var(--line)}.stats div:first-child{border-left:0}
+.stats b{display:block;font-size:27px;line-height:1.2;font-weight:800}.stats span{color:var(--mut)}
+.stock{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px 28px;margin-top:12px}
+.stock p{display:flex;justify-content:space-between;gap:10px;font-weight:700}.stock small{color:var(--mut)}
+.bar{height:8px;border-radius:9px;background:var(--g2);overflow:hidden;margin:6px 0 3px}.bar i{display:block;height:100%;background:#2f9a48}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0;align-items:center}.tools input{flex:1 1 220px;width:auto}.tools select{width:auto}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mut);font-size:13.5px}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.tag{padding:2px 9px;border-radius:99px;font-size:13px;font-weight:700;background:var(--g2);color:var(--g)}.tag.off{background:#eceeec;color:#4c574e}.tag.warn{background:#fff3cd;color:var(--amber)}.tag.bad{background:#fdecea;color:var(--red)}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;color:var(--mut);flex-wrap:wrap}
+.empty{padding:28px;text-align:center;color:var(--mut)}.err{color:var(--red);font-weight:700}
+#login{max-width:420px;margin:10vh auto;display:grid;gap:12px}
+#login img{height:64px;margin:auto}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs button.active{background:var(--g);color:#fff;border-color:var(--g)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:900px){.grid2{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}}
+pre{background:#0f2416;color:#d6f5dc;border-radius:10px;padding:12px;overflow:auto;font-size:13px;white-space:pre-wrap;word-break:break-word;min-height:60px}
+label{display:grid;gap:6px;font-weight:700;font-size:14px;margin-bottom:10px}
+.flow{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:12px}
+.flow div{background:var(--g2);border-radius:12px;padding:12px;text-align:center;font-size:13.5px}
+.flow b{display:block;background:var(--g);color:#fff;border-radius:99px;width:26px;height:26px;line-height:26px;margin:0 auto 8px}
+@media(max-width:900px){.flow{grid-template-columns:1fr 1fr}}
+dialog{margin:0 0 0 auto;width:min(560px,100vw);height:100dvh;max-height:none;max-width:none;border:0;padding:20px 22px 32px;overflow-y:auto}
+dialog::backdrop{background:#0a2412a0}.dh{display:flex;align-items:center;gap:10px;margin-bottom:12px}.dh h2{margin-right:auto}
+dl{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px}dt{color:var(--mut);font-size:13.5px}dd{margin:0;font-size:20px;font-weight:800}
+.adj{display:flex;gap:8px;flex-wrap:wrap;align-items:end;padding:12px;border-radius:12px;background:var(--bg)}.adj label{margin:0}.adj input{width:130px}
+.item{padding:10px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;justify-content:space-between;align-items:center}.item small{color:var(--mut);display:block}
+#toast{position:fixed;inset:auto auto 24px 50%;transform:translateX(-50%);border:0;border-radius:10px;padding:11px 18px;background:#12351d;color:#fff;z-index:9}
+a{color:var(--g);font-weight:700}
 </style>
 </head>
 <body>
+
 <form id="login" class="panel" hidden>
   <img src="/asset/elements/money_hunter_256.png" alt="">
   <h2 style="text-align:center">Quản trị Money Hunter</h2>
-  <label for="token">Token quản trị</label>
-  <input id="token" type="password" autocomplete="off" required>
+  <p style="text-align:center;color:var(--mut)">Đăng nhập quản trị viên để quản lý &amp; minh hoạ API Loyalty Green.<br><small>Tài khoản cấu hình qua biến <code>ADMIN_USERNAME</code> / <code>ADMIN_PASSWORD</code> trên server.</small></p>
+  <label>Tên đăng nhập<input id="username" autocomplete="username" value="admin" required></label>
+  <label>Mật khẩu<input id="password" type="password" autocomplete="current-password" required></label>
   <p class="err" id="loginErr" role="alert"></p>
   <button class="main">Đăng nhập</button>
-  <button type="button" id="demoBtn" hidden>Dùng token demo (chỉ localhost)</button>
+  <p style="color:var(--mut);font-size:13.5px;text-align:center">Sau 5 lần sai, đăng nhập bị khoá tạm 15 phút.</p>
 </form>
 
 <div id="app" hidden>
-  <header><img src="/asset/elements/money_hunter_256.png" alt=""><h1>Quản trị Money Hunter</h1><small id="updated"></small>
+  <header><img src="/asset/elements/money_hunter_256.png" alt=""><h1>Quản trị Money Hunter × Loyalty Green</h1><small id="updated"></small>
+    <a href="/wheel"><button type="button">Mở /wheel demo</button></a>
     <button id="reload">Tải lại</button><button id="logout">Đăng xuất</button></header>
   <main>
     <p class="err" id="appErr" role="alert" hidden></p>
+
+    <section class="panel"><h2>Luồng tích hợp Loyalty Green (7 bước)</h2>
+      <div class="flow">
+        <div><b>1</b>Loyalty Green donate thành công</div>
+        <div><b>2</b>POST /v1/trigger<br><small>+ đúng 01 lượt, lưu donate_points + request_id</small></div>
+        <div><b>3</b>POST /v1/session/deeplink<br><small>xin deeplink theo account_id</small></div>
+        <div><b>4</b>Money Hunter tạo token<br><small>1 lần · 300 giây · hash lưu DB</small></div>
+        <div><b>5</b>WebView <code>loadUrl(deeplink)</code></div>
+        <div><b>6</b>GET /entry xác thực token<br><small>set cookie → HTTP 302</small></div>
+        <div><b>7</b>/wheel hiển thị trò chơi<br><small>spin giữ nguyên</small></div>
+      </div>
+    </section>
+
     <section class="panel stats" id="stats" aria-label="Tổng quan"></section>
     <section class="panel" id="stockBox" hidden><h2>Kho quà</h2><div class="stock" id="stock"></div></section>
-    <section class="panel">
+
+    <div class="tabs" role="tablist">
+      <button data-tab="users" class="active">Người dùng</button>
+      <button data-tab="ledger">Sổ donate / trigger</button>
+      <button data-tab="tokens">Deeplink tokens</button>
+      <button data-tab="playground">Thử API (Playground)</button>
+      <button data-tab="happy">Happy Hour</button>
+      <button data-tab="wheelcfg">Vòng quay &amp; kho vé</button>
+      <button data-tab="usergifts">Quà theo user</button>
+    </div>
+
+    <section class="panel" data-pane="users">
       <h2>Người dùng</h2>
       <div class="tools">
         <input id="q" type="search" placeholder="Tìm mã người dùng" aria-label="Tìm mã người dùng">
@@ -107,8 +110,92 @@ dialog h3 { font-size: 16px; margin: 20px 0 8px; }
       <div class="empty" id="empty" hidden>Không có người dùng phù hợp.</div>
       <div class="foot"><span id="range"></span><span><button id="prev">Trước</button> <button id="next">Sau</button></span></div>
     </section>
+
+    <section class="panel" data-pane="ledger" hidden>
+      <h2>Sổ ghi donate / trigger</h2>
+      <p style="color:var(--mut)">Mỗi dòng = 1 lần cộng lượt hợp lệ. Gửi lại cùng <code>request_id</code> sẽ trả <code>idempotent: true</code> và <b>không cộng thêm</b>. <code>donate_points</code> chỉ lưu để đối soát, không quyết định số lượt.</p>
+      <div class="scroll"><table><thead><tr><th>Thời gian</th><th>Người dùng</th><th>request_id</th><th>Nguồn</th><th class="n">Điểm donate</th><th class="n">Lượt cộng</th><th class="n">Lượt sau</th></tr></thead><tbody id="ledgerRows"></tbody></table></div>
+      <div class="empty" id="ledgerEmpty" hidden>Chưa có giao dịch trigger nào.</div>
+    </section>
+
+    <section class="panel" data-pane="tokens" hidden>
+      <h2>Deeplink tokens (đã che — không hiển thị token thật)</h2>
+      <p style="color:var(--mut)">Token chỉ lưu dạng hash SHA-256. Trạng thái: active / used / expired / revoked. Hạn dùng 300 giây, dùng đúng 1 lần.</p>
+      <div class="scroll"><table><thead><tr><th>Token</th><th>Tài khoản</th><th>Tạo lúc</th><th>Hết hạn</th><th>Đã dùng</th><th>Trạng thái</th></tr></thead><tbody id="tokenRows"></tbody></table></div>
+      <div class="empty" id="tokenEmpty" hidden>Chưa cấp deeplink nào.</div>
+    </section>
+
+    <section class="panel" data-pane="playground" hidden>
+      <h2>Thử API tương tác</h2>
+      <p style="color:var(--mut)">Các nút dưới đây gọi qua endpoint quản trị phía server — <b>PARTNER_API_KEY không lộ ra trình duyệt</b>.</p>
+      <div class="grid2">
+        <div>
+          <h3>1) Trigger — cộng đúng 01 lượt</h3>
+          <label>Mã người dùng<input id="pgUser" value="USR_001"></label>
+          <label>donate_points (chỉ lưu, không đổi số lượt)<input id="pgPoints" type="number" value="500" min="0"></label>
+          <label>request_id (idempotency)<input id="pgReq"></label>
+          <div class="tools"><button class="main" id="pgTrigger">Gửi trigger</button><button id="pgRetry">Gửi lại cùng request_id (retry)</button><button id="pgNewReq">request_id mới</button></div>
+          <h3>2) Deeplink + Entry</h3>
+          <div class="tools"><button class="main" id="pgDeep">Cấp deeplink</button><a id="pgOpen" href="#" target="_blank" rel="noopener" hidden><button type="button">Mở link vào game (Entry → /wheel)</button></a></div>
+          <h3>3) Trạng thái &amp; quay thử</h3>
+          <div class="tools"><button id="pgState">Xem trạng thái user</button><button id="pgSpin">Quay thử (spin qua session)</button></div>
+          <p style="color:var(--mut)">Spin thử: hãy mở deeplink ở bước 2 trước (để có cookie phiên), rồi quay tại <a href="/wheel">/wheel</a>. Nút quay thử chỉ hoạt động khi trình duyệt đã có cookie phiên của đúng user.</p>
+        </div>
+        <div>
+          <h3>Request / Response</h3>
+          <pre id="pgOut">Chưa gọi API nào.</pre>
+          <h3>curl mẫu (thay $PARTNER_API_KEY bằng key thật phía server đối tác)</h3>
+          <pre id="pgCurl"></pre>
+          <button id="pgCopy">Sao chép curl</button>
+        </div>
+      </div>
+    </section>
+    <section class="panel" data-pane="happy" hidden>
+      <h2>Happy Hour — phiên săn voucher</h2>
+      <p style="color:var(--mut)">Phiên áp dụng mỗi ngày theo giờ Việt Nam. Claim sẽ kiểm tra đúng cửa sổ giờ, đủ Điểm Xanh tích lũy và đủ lượt quay để trừ <b>costTurns</b>; tối đa 1 lần/user/phiên/ngày và không vượt quota/ngày.</p>
+      <div id="hhList"></div>
+      <h3>Tạo phiên mới</h3>
+      <div class="grid2">
+        <div>
+          <label>sessionId<input id="hhId" value="hh_evening"></label>
+          <label>Tên phiên<input id="hhName" value="Happy Hour buổi tối"></label>
+          <label>Giờ bắt đầu (HH:MM)<input id="hhStart" value="19:00"></label>
+          <label>Giờ kết thúc (HH:MM)<input id="hhEnd" value="20:00"></label>
+        </div>
+        <div>
+          <label>Quota/ngày<input id="hhQuota" type="number" value="50" min="0"></label>
+          <label>Điểm Xanh tối thiểu<input id="hhMin" type="number" value="300" min="0"></label>
+          <label>Tốn lượt quay (costTurns)<input id="hhCost" type="number" value="3" min="1"></label>
+          <label>Nhãn voucher<input id="hhLabel" value="Voucher Happy Hour"></label>
+          <label>Giá trị voucher<input id="hhAmount" value="50.000đ"></label>
+        </div>
+      </div>
+      <div class="tools"><button class="main" id="hhCreate">Tạo phiên Happy Hour</button><button id="hhReload">Tải lại phiên</button></div>
+      <h3>Kho mã voucher Happy Hour</h3>
+      <p style="color:var(--mut)">Nhập mỗi dòng 1 mã. Mã có sessionId sẽ ưu tiên cho phiên đó; để trống sessionId là mã chung. Nếu kho mã trống, hệ thống tự sinh mã theo prefix của phiên.</p>
+      <label>sessionId của kho mã (để trống = mã chung)<input id="hhCodeSession" placeholder="hh_morning"></label>
+      <label>Mã voucher, mỗi dòng 1 mã<textarea id="hhCodesText" rows="4" placeholder="MH-HHS-0001&#10;MH-HHS-0002"></textarea></label>
+      <div class="tools"><button class="main" id="hhAddCodes">Nhập mã voucher</button><button id="hhCodeCounts">Xem số lượng kho mã</button></div>
+      <pre id="hhOut">Chưa thao tác Happy Hour.</pre>
+    </section>
+
+    <section class="panel" data-pane="wheelcfg" hidden>
+      <h2>Vòng quay &amp; kho vé</h2>
+      <p style="color:var(--mut)">Vòng quay 12 ô: 2 ô vé + 10 ô lời chúc. Khi kho vé Concert hết số cặp hoặc hết mã vé thật, ô vé tự thành lời chúc khi quay.</p>
+      <div id="wheelInfo"></div>
+      <div id="wheelSlots"></div>
+      <p style="color:var(--mut)">Kho vé Concert dùng lại bảng <code>prizes/prize_codes</code> hiện có: nạp mã vé bằng <code>npm run codes:import -- concert_ticket path/to/codes.txt</code>. User thắng vé vẫn có giới hạn <code>max_per_user</code> của prize concert_ticket.</p>
+    </section>
+
+    <section class="panel" data-pane="usergifts" hidden>
+      <h2>Quà theo từng user</h2>
+      <p style="color:var(--mut)">Chọn hoặc nhập mã user để xem vé từ vòng quay, voucher Happy Hour đã claim và số lời chúc đã nhận.</p>
+      <div class="tools"><input id="giftUser" value="USR_001" placeholder="Mã user"><button class="main" id="giftLoad">Xem quà của user</button></div>
+      <div id="giftList"></div>
+    </section>
   </main>
 </div>
+
 <dialog id="detail" aria-labelledby="dName"><div id="dBody"></div></dialog>
 <div id="toast" popover="manual" role="status"></div>
 
@@ -116,137 +203,209 @@ dialog h3 { font-size: 16px; margin: 20px 0 8px; }
 (() => {
 "use strict";
 const $ = id => document.getElementById(id);
-const KEY = "mh_admin_token", SIZE = 20;
-const isLocal = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
-let token = sessionStorage.getItem(KEY) || "", users = [], page = 0, sort = "createdAt", desc = true, openSeq = 0;
+const SIZE = 20;
+let users = [], overview = null, page = 0, sort = "createdAt", desc = true, openSeq = 0, lastTriggerBody = null;
 const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(k => k != null)); return e; };
-const num = n => Number(n).toLocaleString("vi-VN");
-const time = v => v ? new Date(v).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", dateStyle: "short", timeStyle: "short" }) : "";
+const num = n => Number(n || 0).toLocaleString("vi-VN");
+const time = v => v ? new Date(v).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", dateStyle: "short", timeStyle: "short" }) : "—";
 let timer;
-function toast(m) { const t = $("toast"); t.textContent = m; try { t.hidePopover(); } catch (_) {} t.showPopover(); clearTimeout(timer); timer = setTimeout(() => t.hidePopover(), 3500); }
-
+function toast(m){const t=$("toast");t.textContent=m;try{t.hidePopover()}catch(_){} t.showPopover();clearTimeout(timer);timer=setTimeout(()=>t.hidePopover(),3500)}
 async function api(path, opt = {}) {
   let r;
-  try { r = await fetch(path, { ...opt, cache: "no-store", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token } }); }
+  try { r = await fetch(path, { ...opt, cache: "no-store", credentials: "same-origin", headers: { "Content-Type": "application/json" } }); }
   catch (_) { throw new Error("Không kết nối được máy chủ."); }
   const body = await r.json().catch(() => ({}));
-  if (r.status === 401) { signOut("Token không hợp lệ, hết hạn hoặc không có quyền quản trị."); throw new Error("Phiên đã hết hạn."); }
-  if (!r.ok) throw new Error(r.status === 503 ? "Cơ sở dữ liệu tạm thời không phản hồi." : body.error === "turns cannot go negative" ? "Không đủ lượt để trừ." : body.error || "Lỗi " + r.status);
+  if (r.status === 401) { showLogin($("app").hidden ? "" : "Phiên đăng nhập đã hết hạn hoặc chưa đăng nhập."); throw new Error("Chưa đăng nhập."); }
+  if (!r.ok) throw new Error(body.error || ("Lỗi " + r.status));
   return body;
 }
-function signOut(msg = "") {
-  token = ""; users = []; openSeq++;
-  sessionStorage.removeItem(KEY);
-  $("detail").close(); $("dBody").replaceChildren(); $("rows").replaceChildren();
-  $("app").hidden = true; $("login").hidden = false; $("loginErr").textContent = msg; $("token").value = "";
+function showLogin(msg=""){ $("app").hidden=true; $("login").hidden=false; if(msg) $("loginErr").textContent=msg; }
+async function load(){
+  $("reload") && ($("reload").disabled = true);
+  try{
+    overview = await api("/api/admin/overview");
+    users = overview.users;
+    $("login").hidden=true; $("app").hidden=false; $("appErr").hidden=true;
+    $("updated").textContent="Cập nhật "+time(Date.now());
+    renderStats(); renderStock(overview.prizes||[]); render(); renderLedger(); renderTokens();
+  }catch(e){ if($("app").hidden) showLogin(""); else {$("appErr").hidden=false;$("appErr").textContent=e.message} }
+  $("reload") && ($("reload").disabled=false);
 }
-async function load() {
-  $("reload").disabled = true;
-  try {
-    const [u, p] = await Promise.all([api("/v1/users"), api("/v1/prizes")]);
-    users = u.users;
-    sessionStorage.setItem(KEY, token);
-    $("login").hidden = true; $("app").hidden = false; $("appErr").hidden = true;
-    $("updated").textContent = "Cập nhật " + time(Date.now());
-    renderStats(); renderStock(p.prizes); render();
-  } catch (e) {
-    if (token && !$("app").hidden) { $("appErr").hidden = false; $("appErr").textContent = e.message; }
-    else { $("login").hidden = false; if (token) $("loginErr").textContent = e.message; }
-  }
-  $("reload").disabled = false;
+function renderStats(){
+  const s = overview.stats;
+  $("stats").replaceChildren(...[["Người dùng",s.totalUsers],["Lượt chưa dùng",s.totalTurnsAvailable],["Lượt đã quay",s.totalSpent],["Quà đã phát",s.totalGifts],["Tổng điểm donate đã lưu",s.totalDonatePoints],["Lượt trigger đã ghi",s.totalTriggers]]
+    .map(([l,n])=>el("div",{},el("span",{textContent:l}),el("b",{textContent:num(n)}))));
 }
-function renderStats() {
-  const sum = k => users.reduce((a, u) => a + u[k], 0);
-  $("stats").replaceChildren(...[["Người dùng", users.length], ["Lượt chưa dùng", sum("availableTurns")], ["Lượt đã quay", sum("totalSpent")], ["Quà đã phát", sum("giftCount")]]
-    .map(([l, n]) => el("div", {}, el("span", { textContent: l }), el("b", { textContent: num(n) }))));
+function renderStock(prizes){
+  const list=(prizes||[]).filter(p=>p.isWin);
+  $("stockBox").hidden=!list.length;
+  $("stock").replaceChildren(...list.map(p=>{const i=el("i",{});i.style.width=p.stockTotal?Math.min(100,p.stockUsed/p.stockTotal*100)+"%":"0";
+    return el("div",{},el("p",{},el("span",{textContent:p.label})),el("div",{className:"bar"},i),el("small",{textContent:`Đã phát ${num(p.stockUsed)}/${num(p.stockTotal)}, còn ${num((p.stockTotal||0)-(p.stockUsed||0))}`}))}));
 }
-function renderStock(prizes) {
-  const list = prizes.filter(p => p.isWin);
-  $("stockBox").hidden = !list.length;
-  $("stock").replaceChildren(...list.map(p => {
-    const i = el("i", {}); i.style.width = p.stockTotal ? Math.min(100, p.stockUsed / p.stockTotal * 100) + "%" : "0";
-    return el("div", {}, el("p", {}, el("span", { textContent: p.label })), el("div", { className: "bar" }, i),
-      el("small", { textContent: `Đã phát ${num(p.stockUsed)}/${num(p.stockTotal)}, còn ${num(p.stockTotal - p.stockUsed)}` + (p.codesLeft ? `, ${num(p.codesLeft)} mã nhập sẵn` : "") }));
-  }));
+const COLS=[["userId","Mã người dùng"],["availableTurns","Lượt còn",1],["totalEarned","Được cấp",1,1],["totalSpent","Đã quay",1],["giftCount","Quà",1],["createdAt","Ngày tạo",0,1]];
+function visible(){
+  const q=$("q").value.trim().toLowerCase(), f=$("filter").value;
+  return users.filter(u=>u.userId.toLowerCase().includes(q)&&(f==="turns"?u.availableTurns>0:f==="noturns"?!u.availableTurns:f==="gifts"?u.giftCount:f==="nospin"?!u.totalSpent:true))
+    .sort((a,b)=>((a[sort]>b[sort])-(a[sort]<b[sort]))*(desc?-1:1)||a.userId.localeCompare(b.userId));
 }
-const COLS = [["userId", "Mã người dùng"], ["availableTurns", "Lượt còn", 1], ["totalEarned", "Được cấp", 1, 1], ["totalSpent", "Đã quay", 1], ["giftCount", "Quà", 1], ["createdAt", "Ngày tạo", 0, 1]];
-function visible() {
-  const q = $("q").value.trim().toLowerCase(), f = $("filter").value;
-  return users.filter(u => u.userId.toLowerCase().includes(q) && (f === "turns" ? u.availableTurns > 0 : f === "noturns" ? !u.availableTurns : f === "gifts" ? u.giftCount : f === "nospin" ? !u.totalSpent : true))
-    .sort((a, b) => ((a[sort] > b[sort]) - (a[sort] < b[sort])) * (desc ? -1 : 1) || a.userId.localeCompare(b.userId));
+function render(){
+  const list=visible(); page=Math.max(0,Math.min(page,Math.ceil(list.length/SIZE)-1));
+  $("heads").replaceChildren(...COLS.map(([k,label,n,opt])=>el("th",{className:(n?"n ":"")+(opt?"opt":"")},el("button",{type:"button",textContent:label+(sort===k?desc?" ↓":" ↑":""),onclick:()=>{desc=sort===k?!desc:!!n;sort=k;render()}}))),el("th",{}));
+  $("rows").replaceChildren(...list.slice(page*SIZE,(page+1)*SIZE).map(u=>el("tr",{},
+    el("td",{},el("b",{textContent:u.userId})),
+    el("td",{className:"n"},el("span",{className:"tag"+(u.availableTurns?"":" off"),textContent:num(u.availableTurns)})),
+    el("td",{className:"n opt",textContent:num(u.totalEarned)}),el("td",{className:"n",textContent:num(u.totalSpent)}),el("td",{className:"n",textContent:num(u.giftCount)}),
+    el("td",{className:"opt",textContent:time(u.createdAt)}),
+    el("td",{className:"n"},el("button",{type:"button",textContent:"Chi tiết",onclick:()=>openUser(u.userId)})))));
+  $("empty").hidden=!!list.length;
+  $("range").textContent=list.length?`${page*SIZE+1}–${Math.min(list.length,(page+1)*SIZE)} trong ${num(list.length)} người dùng`:"";
+  $("prev").disabled=page===0;$("next").disabled=(page+1)*SIZE>=list.length;
 }
-function render() {
-  const list = visible();
-  page = Math.max(0, Math.min(page, Math.ceil(list.length / SIZE) - 1));
-  $("heads").replaceChildren(...COLS.map(([k, label, n, opt]) => {
-    const th = el("th", { className: (n ? "n " : "") + (opt ? "opt" : "") }, el("button", { type: "button", textContent: label + (sort === k ? desc ? " ↓" : " ↑" : ""), onclick: () => { desc = sort === k ? !desc : !!n; sort = k; render(); } }));
-    if (sort === k) th.setAttribute("aria-sort", desc ? "descending" : "ascending");
-    return th;
-  }), el("th", {}));
-  $("rows").replaceChildren(...list.slice(page * SIZE, (page + 1) * SIZE).map(u => el("tr", {},
-    el("td", {}, el("b", { textContent: u.userId })),
-    el("td", { className: "n" }, el("span", { className: "tag" + (u.availableTurns ? "" : " off"), textContent: num(u.availableTurns) })),
-    el("td", { className: "n opt", textContent: num(u.totalEarned) }), el("td", { className: "n", textContent: num(u.totalSpent) }), el("td", { className: "n", textContent: num(u.giftCount) }),
-    el("td", { className: "opt", textContent: time(u.createdAt) }),
-    el("td", { className: "n" }, el("button", { type: "button", textContent: "Chi tiết", onclick: () => openUser(u.userId) })))));
-  $("empty").hidden = !!list.length;
-  $("range").textContent = list.length ? `${page * SIZE + 1}–${Math.min(list.length, (page + 1) * SIZE)} trong ${num(list.length)} người dùng` : "";
-  $("prev").disabled = page === 0; $("next").disabled = (page + 1) * SIZE >= list.length;
+function renderLedger(){
+  const rows=(overview.ledger||[]);
+  $("ledgerRows").replaceChildren(...rows.map(x=>el("tr",{},
+    el("td",{textContent:time(x.at)}),el("td",{},el("b",{textContent:x.userId})),el("td",{textContent:x.requestKey||"—"}),
+    el("td",{textContent:x.source||"—"}),el("td",{className:"n",textContent:x.donatePoints==null?"—":num(x.donatePoints)}),
+    el("td",{className:"n",textContent:"+"+num(x.amount)}),el("td",{className:"n",textContent:num(x.turnsAfter)}))));
+  $("ledgerEmpty").hidden=!!rows.length;
 }
-const url = id => "/v1/users/" + encodeURIComponent(id);
-async function openUser(id) {
-  const seq = ++openSeq;
-  try { const u = await api(url(id)); if (seq === openSeq) { renderUser(u); if (!$("detail").open) $("detail").showModal(); } }
-  catch (e) { toast(e.message); }
+function renderTokens(){
+  const rows=(overview.tokens||[]);
+  $("tokenRows").replaceChildren(...rows.map(x=>el("tr",{},
+    el("td",{textContent:x.tokenMasked}),el("td",{},el("b",{textContent:x.accountId})),el("td",{textContent:time(x.createdAt)}),
+    el("td",{textContent:time(x.expiresAt)}),el("td",{textContent:time(x.usedAt)}),
+    el("td",{},el("span",{className:"tag"+(x.status==="used"?"":x.status==="active"?"":" bad"),textContent:x.status})))));
+  $("tokenEmpty").hidden=!!rows.length;
 }
-function renderUser(u) {
-  const input = el("input", { type: "number", step: 1, required: true, min: -u.availableTurns, max: 1000, placeholder: "VD: 1 hoặc -1" });
-  const form = el("form", { className: "adj" }, el("label", {}, "Cộng / trừ lượt", input), el("button", { className: "main", textContent: "Áp dụng" }), el("p", { textContent: "Số âm để trừ. Mỗi lần điều chỉnh được ghi vào lịch sử." }));
-  form.onsubmit = async e => {
-    e.preventDefault();
-    const d = Number(input.value);
-    if (!Number.isInteger(d) || !d) return toast("Nhập số nguyên khác 0.");
-    if (!confirm(`${d > 0 ? "Cộng" : "Trừ"} ${Math.abs(d)} lượt cho ${u.userId}?`)) return;
-    const b = form.querySelector("button"); b.disabled = true;
-    try {
-      const r = await api(url(u.userId) + "/turns", { method: "PATCH", body: JSON.stringify({ delta: d }) });
-      toast(`${u.userId} còn ${num(r.availableTurns)} lượt.`);
-      await openUser(u.userId); load();
-    } catch (err) { toast(err.message); b.disabled = false; }
-  };
-  const gifts = u.gifts.slice().reverse().map(g => {
-    const code = el("code", { textContent: g.code.slice(0, -4).replace(/[^-]/g, "•") + g.code.slice(-4) });
-    const b = el("button", { type: "button", textContent: "Hiện mã", onclick: () => { code.textContent = g.code; b.remove(); } });
-    return el("div", { className: "item" }, el("div", {}, el("b", { textContent: g.label }), el("small", {}, "Mã: ", code), el("small", { textContent: `Nhận ${time(g.grantedAt)}, hạn ${time(g.expiresAt)}` })), b);
-  });
-  const name = Object.fromEntries(u.gifts.map(g => [g.giftId, g.label]));
-  const hist = u.history.slice().reverse().map(h => {
-    const d = h.type === "spin" ? -1 : h.type === "trigger" ? h.amount : h.delta;
-    const text = h.type === "spin" ? "Quay: " + (h.giftId ? name[h.giftId] || h.prizeId : "May mắn lần sau") : h.type === "trigger" ? "Cấp lượt từ " + h.source : h.type === "seed" ? "Dữ liệu mẫu" : "Quản trị điều chỉnh";
-    return el("div", { className: "item" }, el("div", {}, text, el("small", { textContent: `${time(h.at)}, còn ${num(h.turnsAfter)} lượt` })), el("b", { textContent: (d > 0 ? "+" : "") + num(d) }));
-  });
+const url=id=>"/v1/users/"+encodeURIComponent(id);
+async function openUser(id){
+  const seq=++openSeq;
+  try{const u=await api(url(id));if(seq===openSeq){renderUser(u);if(!$("detail").open)$("detail").showModal()}}catch(e){toast(e.message)}
+}
+function renderUser(u){
+  const input=el("input",{type:"number",step:1,required:true,placeholder:"VD: 1 hoặc -1"});
+  const form=el("form",{className:"adj"},el("label",{},"Cộng / trừ lượt",input),el("button",{className:"main",textContent:"Áp dụng"}),el("p",{textContent:"Số âm để trừ. Mỗi lần điều chỉnh được ghi vào lịch sử."}));
+  form.onsubmit=async e=>{e.preventDefault();const d=Number(input.value);if(!Number.isInteger(d)||!d)return toast("Nhập số nguyên khác 0.");
+    if(!confirm(`${d>0?"Cộng":"Trừ"} ${Math.abs(d)} lượt cho ${u.userId}?`))return;
+    try{const r=await api(url(u.userId)+"/turns",{method:"PATCH",body:JSON.stringify({delta:d})});toast(`${u.userId} còn ${num(r.availableTurns)} lượt.`);await openUser(u.userId);load()}catch(err){toast(err.message)}};
+  const gifts=(u.gifts||[]).slice().reverse().map(g=>{
+    const code=el("code",{textContent:g.code?g.code.slice(0,-4).replace(/[^-]/g,"•")+g.code.slice(-4):"—"});
+    return el("div",{className:"item"},el("div",{},el("b",{textContent:g.label}),el("small",{},"Mã: ",code),el("small",{textContent:`Nhận ${time(g.grantedAt)}`})))});
+  const hist=(u.history||[]).slice().reverse().map(h=>{
+    const d=h.type==="spin"?-1:h.type==="trigger"?h.amount:h.delta;
+    const text=h.type==="spin"?"Quay":h.type==="trigger"?`Cấp lượt từ ${h.source||""}${h.requestKey? " · "+h.requestKey:""}${h.donatePoints!=null?" · "+num(h.donatePoints)+" điểm":""}`:h.type==="seed"?"Dữ liệu mẫu":"Quản trị điều chỉnh";
+    return el("div",{className:"item"},el("div",{},text,el("small",{textContent:`${time(h.at)}, còn ${num(h.turnsAfter)} lượt`})),el("b",{textContent:(d>0?"+":"")+num(d)}))});
   $("dBody").replaceChildren(
-    el("div", { className: "dh" }, el("h2", { id: "dName", textContent: u.userId }), el("button", { type: "button", textContent: "Đóng", onclick: () => $("detail").close() })),
-    el("dl", {}, ...[["Lượt còn", u.availableTurns], ["Được cấp", u.totalEarned], ["Đã quay", u.totalSpent], ["Quà", u.giftCount]].map(([k, v]) => el("div", {}, el("dt", { textContent: k }), el("dd", { textContent: num(v) })))),
-    form, el("h3", { textContent: "Quà đã nhận" }), ...(gifts.length ? gifts : [el("p", { textContent: "Chưa có quà." })]),
-    el("h3", { textContent: "Lịch sử" }), ...(hist.length ? hist : [el("p", { textContent: "Chưa có hoạt động." })]));
+    el("div",{className:"dh"},el("h2",{id:"dName",textContent:u.userId}),el("button",{type:"button",textContent:"Đóng",onclick:()=>$("detail").close()})),
+    el("dl",{},...[["Lượt còn",u.availableTurns],["Được cấp",u.totalEarned],["Đã quay",u.totalSpent],["Quà",u.giftCount]].map(([k,v])=>el("div",{},el("dt",{textContent:k}),el("dd",{textContent:num(v)})))),
+    form,el("h3",{textContent:"Quà đã nhận"}),...(gifts.length?gifts:[el("p",{textContent:"Chưa có quà."})]),
+    el("h3",{textContent:"Lịch sử"}),...(hist.length?hist:[el("p",{textContent:"Chưa có hoạt động."})]));
 }
-function exportCsv() {
-  // chặn công thức khi mở bằng Excel
-  const cell = v => { let s = String(v); if (typeof v === "string" && /^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
-  const lines = [COLS.map(c => c[1]), ...visible().map(u => COLS.map(c => u[c[0]]))].map(r => r.map(cell).join(","));
-  const a = el("a", { href: URL.createObjectURL(new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv" })), download: "moneyhunter-users.csv" });
-  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+function exportCsv(){
+  const cell=v=>{let s=String(v??"");if(typeof v==="string"&&/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+  const lines=[COLS.map(c=>c[1]),...visible().map(u=>COLS.map(c=>u[c[0]]))].map(r=>r.map(cell).join(","));
+  const a=el("a",{href:URL.createObjectURL(new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/csv"})),download:"moneyhunter-users.csv"});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
-$("login").onsubmit = e => { e.preventDefault(); token = $("token").value.trim(); $("loginErr").textContent = ""; load(); };
-$("demoBtn").hidden = !isLocal;
-$("demoBtn").onclick = async () => { try { token = (await (await fetch("/token-demo")).json()).token; load(); } catch (_) { $("loginErr").textContent = "Không lấy được token demo."; } };
-$("reload").onclick = load; $("logout").onclick = () => signOut(); $("csv").onclick = exportCsv;
-$("q").oninput = $("filter").onchange = () => { page = 0; render(); };
-$("prev").onclick = () => { page--; render(); }; $("next").onclick = () => { page++; render(); };
-$("detail").onclick = e => { if (e.target === $("detail")) $("detail").close(); };
-$("detail").onclose = () => { openSeq++; };
-if (token) load(); else $("login").hidden = false;
+function newReqId(){return "donate-"+new Date().toISOString().slice(0,10).replace(/-/g,"")+"-"+Math.random().toString(36).slice(2,8)}
+function showOut(title,obj){$("pgOut").textContent=title+"\n"+JSON.stringify(obj,null,2)}
+function updateCurl(){
+  const u=$("pgUser").value||"USR_001", req=$("pgReq").value, pts=Number($("pgPoints").value||500);
+  $("pgCurl").textContent=
+`# 1) Trigger (cộng đúng 01 lượt, retry cùng request_id không cộng lại)
+curl -s $BASE/v1/trigger -H "Authorization: Bearer $PARTNER_API_KEY" -H "Content-Type: application/json" \\
+  -d '{"userId":"${u}","amount":1,"source":"loyalty-green","donate_points":${pts},"request_id":"${req}"}'
+
+# 2) Deeplink
+curl -s $BASE/v1/session/deeplink -H "Authorization: Bearer $PARTNER_API_KEY" -H "Content-Type: application/json" \\
+  -d '{"account_id":"${u}"}'
+# -> {"success":true,"deeplink":"$BASE/entry?token=...","expires_in":300}
+
+# 3) Entry (WebView tự mở, server trả 302 -> /wheel)
+# webView.loadUrl(deeplink)`;
+}
+$("login").onsubmit=async e=>{
+  e.preventDefault();$("loginErr").textContent="";
+  try{
+    const r=await fetch("/admin/login",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({username:$("username").value.trim(),password:$("password").value})});
+    const b=await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error(r.status===429?"Đăng nhập bị khoá tạm do sai nhiều lần. Thử lại sau 15 phút.":b.error==="ADMIN_PASSWORD not configured"?"Server chưa cấu hình ADMIN_PASSWORD (.env).": "Sai tên đăng nhập hoặc mật khẩu.");
+    $("password").value=""; load();
+  }catch(err){$("loginErr").textContent=err.message}
+};
+$("reload").onclick=load;
+$("logout").onclick=async()=>{await fetch("/admin/logout",{method:"POST",credentials:"same-origin"}).catch(()=>{});showLogin("")};
+$("csv").onclick=exportCsv;
+$("q").oninput=$("filter").onchange=()=>{page=0;render()};
+$("prev").onclick=()=>{page--;render()};$("next").onclick=()=>{page++;render()};
+$("detail").onclick=e=>{if(e.target===$("detail"))$("detail").close()};
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));
+  document.querySelectorAll("[data-pane]").forEach(p=>p.hidden=p.dataset.pane!==b.dataset.tab);
+});
+$("pgReq").value=newReqId();updateCurl();
+["pgUser","pgPoints","pgReq"].forEach(id=>$(id).addEventListener("input",updateCurl));
+$("pgNewReq").onclick=()=>{$("pgReq").value=newReqId();updateCurl();toast("Đã tạo request_id mới")};
+$("pgTrigger").onclick=async()=>{
+  lastTriggerBody={userId:$("pgUser").value.trim()||"USR_001",donate_points:Number($("pgPoints").value||0),request_id:$("pgReq").value.trim(),source:"loyalty-green"};
+  try{const r=await api("/api/admin/playground/trigger",{method:"POST",body:JSON.stringify(lastTriggerBody)});showOut("POST /v1/trigger (qua admin proxy) — cộng đúng 01 lượt:",r);load()}catch(e){showOut("Lỗi trigger",{error:e.message})}
+};
+$("pgRetry").onclick=async()=>{
+  if(!lastTriggerBody){toast("Hãy gửi trigger lần đầu trước");return}
+  try{const r=await api("/api/admin/playground/trigger",{method:"POST",body:JSON.stringify(lastTriggerBody)});showOut("Retry cùng request_id → idempotent:true, KHÔNG cộng thêm:",r);load()}catch(e){showOut("Lỗi retry",{error:e.message})}
+};
+$("pgDeep").onclick=async()=>{
+  try{const r=await api("/api/admin/playground/deeplink",{method:"POST",body:JSON.stringify({account_id:$("pgUser").value.trim()||"USR_001"})});showOut("POST /v1/session/deeplink:",r);const a=$("pgOpen");a.href=r.deeplink;a.hidden=false;load()}catch(e){showOut("Lỗi deeplink",{error:e.message})}
+};
+$("pgState").onclick=async()=>{try{const r=await api(url($("pgUser").value.trim()||"USR_001"));showOut("Trạng thái user:",r)}catch(e){showOut("Lỗi",{error:e.message})}};
+$("pgSpin").onclick=async()=>{
+  try{
+    const r=await fetch("/v1/spin",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({userId:$("pgUser").value.trim()||"USR_001"})});
+    const b=await r.json().catch(()=>({}));showOut("POST /v1/spin (cookie phiên):",{status:r.status,...b});load();
+  }catch(e){showOut("Lỗi spin",{error:String(e)})}
+};
+$("pgCopy").onclick=async()=>{try{await navigator.clipboard.writeText($("pgCurl").textContent);toast("Đã sao chép curl")}catch(_){toast("Không sao chép được, hãy chọn thủ công")}};
+
+function showHH(o){$("hhOut").textContent=JSON.stringify(o,null,2)}
+async function loadHappyAdmin(){
+  try{
+    const h=await api("/api/admin/happy-hours");
+    $("hhList").replaceChildren(...h.sessions.map(x=>{
+      const toggle=el("button",{type:"button",textContent:x.active?"Tắt phiên":"Bật phiên",onclick:async()=>{await api("/api/admin/happy-hours/"+encodeURIComponent(x.sessionId),{method:"PATCH",body:JSON.stringify({active:!x.active})});showHH({updated:x.sessionId,active:!x.active});loadHappyAdmin();toast("Đã cập nhật phiên "+x.sessionId)}});
+      const quotaInput=el("input",{type:"number",value:x.quota,min:0});
+      const save=el("button",{type:"button",className:"main",textContent:"Lưu quota",onclick:async()=>{await api("/api/admin/happy-hours/"+encodeURIComponent(x.sessionId),{method:"PATCH",body:JSON.stringify({quota:Number(quotaInput.value)})});showHH({updated:x.sessionId,quota:Number(quotaInput.value)});loadHappyAdmin();}});
+      return el("div",{className:"item"},el("div",{},el("b",{textContent:x.sessionId+" · "+x.name}),el("small",{textContent:`${x.startTime}–${x.endTime} · ${x.voucherLabel||""} ${x.voucherAmount||""} · min ${num(x.minGreenPoints)} Điểm Xanh · cost ${num(x.costTurns)} lượt · ${x.status} · đã claim ${num(x.claimedToday)}/${num(x.quota)} (còn ${num(x.remainingToday)})`}),el("label",{},"Quota/ngày",quotaInput)),el("div",{className:"tools"},save,toggle));}));
+  }catch(e){showHH({error:e.message})}
+}
+async function loadWheelAdmin(){
+  try{
+    const w=await api("/api/admin/wheel");
+    $("wheelInfo").replaceChildren(el("p",{},el("b",{textContent:`Kho vé Concert: còn ${num(w.ticketStock.remaining)}/${num(w.ticketStock.total)} cặp (đã dùng ${num(w.ticketStock.used)})`})));
+    $("wheelSlots").replaceChildren(...w.slots.map(s=>el("div",{className:"item"},el("div",{},el("b",{textContent:`Ô ${s.position}: ${s.kind==="ticket"?"VÉ":"LỜI CHÚC"}`}),el("small",{textContent:s.label})),el("span",{className:"tag",textContent:"weight "+s.weight}))));
+  }catch(e){$("wheelInfo").replaceChildren(el("p",{className:"err",textContent:e.message}))}
+}
+async function loadUserGiftsAdmin(){
+  const uid=$("giftUser").value.trim()||"USR_001";
+  try{
+    const r=await api("/api/admin/users/"+encodeURIComponent(uid)+"/gifts");
+    const rows=[];
+    rows.push(el("p",{},el("b",{textContent:`${r.userId} · còn ${num(r.availableTurns)} lượt`})));
+    (r.gifts||[]).forEach(g=>rows.push(el("div",{className:"item"},el("div",{},el("b",{textContent:"[Vòng quay] "+g.label}),el("small",{textContent:`Mã ${g.code||"—"} · ${time(g.grantedAt)}`})))));
+    (r.happyHour||[]).forEach(g=>{
+      const used=el("button",{type:"button",textContent:"Đánh dấu đã dùng",onclick:async()=>{await api("/api/admin/gifts/"+encodeURIComponent(g.claimId),{method:"PATCH",body:JSON.stringify({status:"used"})});loadUserGiftsAdmin();}});
+      const revoke=el("button",{type:"button",textContent:"Huỷ voucher",onclick:async()=>{if(confirm("Huỷ voucher này?")){await api("/api/admin/gifts/"+encodeURIComponent(g.claimId),{method:"PATCH",body:JSON.stringify({status:"revoked"})});loadUserGiftsAdmin();}}});
+      rows.push(el("div",{className:"item"},el("div",{},el("b",{textContent:"[Happy Hour] "+g.label}),el("small",{textContent:`Phiên ${g.sessionId} · Mã ${g.code||"—"} · ${g.status} · ${time(g.grantedAt)}`})),el("div",{className:"tools"},used,revoke)))});
+    if((r.blessings||[]).length) rows.push(el("p",{textContent:`Lời chúc đã nhận: ${r.blessings.length} (mới nhất: ${time(r.blessings[0].grantedAt)})`}));
+    if(!rows.length) rows.push(el("p",{textContent:"User chưa có quà."}));
+    $("giftList").replaceChildren(...rows);
+  }catch(e){$("giftList").replaceChildren(el("p",{className:"err",textContent:e.message}))}
+}
+$("hhCreate").onclick=async()=>{try{const r=await api("/api/admin/happy-hours",{method:"POST",body:JSON.stringify({sessionId:$("hhId").value.trim(),name:$("hhName").value.trim(),startTime:$("hhStart").value,endTime:$("hhEnd").value,quota:Number($("hhQuota").value),minGreenPoints:Number($("hhMin").value),costTurns:Number($("hhCost").value),voucherLabel:$("hhLabel").value.trim(),voucherAmount:$("hhAmount").value.trim()})});showHH(r);loadHappyAdmin();toast("Đã tạo phiên Happy Hour")}catch(e){showHH({error:e.message})}};
+$("hhReload").onclick=loadHappyAdmin;
+$("hhAddCodes").onclick=async()=>{try{const r=await api("/api/admin/happy-hours/codes",{method:"POST",body:JSON.stringify({sessionId:$("hhCodeSession").value.trim()||null,codesText:$("hhCodesText").value})});showHH(r);toast("Đã nhập mã voucher")}catch(e){showHH({error:e.message})}};
+$("hhCodeCounts").onclick=async()=>{try{const r=await api("/api/admin/happy-hours/codes?sessionId="+encodeURIComponent($("hhCodeSession").value.trim()));showHH(r)}catch(e){showHH({error:e.message})}};
+$("giftLoad").onclick=loadUserGiftsAdmin;
+const _origLoad=load; load=async()=>{await _origLoad(); loadHappyAdmin(); loadWheelAdmin(); loadUserGiftsAdmin();};
+load();
 })();
 </script>
 </body>
