@@ -260,6 +260,9 @@ Sao chép `.env.example` → `.env` (`.env` đã được gitignore). **Không c
 | `ADMIN_SESSION_SECRET` | – | dùng `JWT_SECRET` | Khoá ký cookie phiên admin (nên đặt riêng ở production) |
 | `PUBLIC_BASE_URL` | Deeplink prod | `https://moneyhunter.nexlogvn.tech` | Base URL công khai để dựng deeplink |
 | `PRIZE_CODE_MODE` | – | `generate` / `pool` | `pool` = phát mã thật đã import; `generate` = sinh mã (dev) |
+| `MYGREEN_DONATE_URL` | Nên có | deeplink do My Green cấp | Nút **"Đóng góp ngay"** (hộp *Nhận thêm lượt quay*) mở thẳng màn **Dự án Quỹ cộng đồng** của My Green. Trống → dùng `MYGREEN_URL`, cũng trống → hiện lời nhắc |
+| `MYGREEN_URL` | – | deeplink trang chủ My Green | Nút **"Thực hiện giao dịch"** và dự phòng cho nút đóng góp |
+| `VIETTEL_MEDIA_URL` | Nên có | trang đổi vé | Nút **"Đổi vé ngay"** trong popup *Hướng dẫn nhận vé* |
 
 ---
 

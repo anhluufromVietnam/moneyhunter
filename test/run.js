@@ -1,5 +1,5 @@
 const assert = require('node:assert');
-const { server } = require('../lib/router');
+const { server, safeLink } = require('../lib/router');
 const { sign } = require('../lib/auth');
 let port;
 async function start() { return new Promise(r => server.listen(0, () => { port = server.address().port; r(); })); }
@@ -39,6 +39,12 @@ async function call(method, path, body, headers) {
   const wheelRes = await fetch(`http://127.0.0.1:${port}/wheel`, { headers: { Cookie: cookieHdr } });
   const wheelHtml = await wheelRes.text();
   ok('wheel with cookie 200', wheelRes.status === 200 && wheelHtml.includes('my-lucky') && wheelHtml.includes('id="startBtn"'));
+  // Link My Green / quỹ cộng đồng đặt qua env, server gắn vào trang (chặn scheme nguy hiểm)
+  ok('safeLink accepts http(s) and app deeplink, rejects javascript:/data:/junk', safeLink('https://mygreen.vn/quy') === 'https://mygreen.vn/quy' && safeLink('mygreen://community-fund') === 'mygreen://community-fund' && safeLink('javascript:alert(1)') === '' && safeLink('data:text/html,x') === '' && safeLink('https://a.vn/"><script>') === '' && safeLink('') === '');
+  process.env.MYGREEN_DONATE_URL = 'mygreen://community-fund?tab=projects';
+  const cfgHtml = await (await fetch(`http://127.0.0.1:${port}/wheel`, { headers: { Cookie: cookieHdr } })).text();
+  delete process.env.MYGREEN_DONATE_URL;
+  ok('wheel page carries community-fund deeplink from env', cfgHtml.includes('window.MH_CONFIG=') && cfgHtml.includes('"mygreenDonateUrl":"mygreen://community-fund?tab=projects"') && !cfgHtml.includes('<!--MH_CONFIG-->'));
   const wheelNoCookie = await fetch(`http://127.0.0.1:${port}/wheel`, { redirect: 'manual' });
   ok('wheel no cookie redirects', wheelNoCookie.status === 302);
   const logoutRes = await fetch(`http://127.0.0.1:${port}/logout`, { method: 'POST', headers: { Cookie: cookieHdr } });
@@ -212,7 +218,8 @@ async function call(method, path, body, headers) {
   r = await call('POST', '/v1/happy-hours/hh_morning/claim', {}, { Cookie: poorCookies });
   ok('happy hour without points/turns rejected', [403, 409].includes(r.status) && ['not_enough_points','not_enough_turns','not_open','ended'].includes(r.j.code));
   r = await call('GET', '/api/admin/users/GAMER_001/gifts', null, { Cookie: adminCookie });
-  ok('admin user gifts shows happy hour claim', r.status === 200 && (r.j.happyHour || []).some(x => x.sessionId === 'hh_test_open'));
+  // 23h giờ VN không tạo được phiên test 1 tiếng (vắt qua nửa đêm) nên không có voucher để đòi
+  ok('admin user gifts shows happy hour claim', r.status === 200 && (!openSession || (r.j.happyHour || []).some(x => x.sessionId === 'hh_test_open')));
   const claimId = (r.j.happyHour || []).find(x => x.sessionId === 'hh_test_open')?.claimId;
   if (claimId) {
     r = await call('PATCH', '/api/admin/gifts/' + encodeURIComponent(claimId), { status: 'used' }, { Cookie: adminCookie });
