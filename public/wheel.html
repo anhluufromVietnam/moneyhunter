@@ -111,11 +111,11 @@ h1 { line-height: 0; flex: 1 1 auto; min-width: 0; display: flex; justify-conten
   display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none;
 }
 .label img { width: 54%; max-height: 70%; object-fit: contain; filter: drop-shadow(0 2px 2px #0b4a1c55); }
-/* Ô vé hình quạt 45°: ảnh vé theo thành phố (đã in tên thành phố) rộng 0.19w, cao 0.18w, mép trong ở 0.235w
-   tính từ tâm, nơi ô rộng 2·0.235w·tan22.5° ≈ 0.195w, góc ngoài ở ~0.43w (trong viền 0.45w): luôn nằm gọn trong ô. */
+/* Ô vé hình quạt 45°: ảnh vé theo thành phố luôn đứng thẳng theo màn hình (không bị ngược khi vòng quay xoay).
+   Vé 0.175w × 0.166w, tâm ở 0.325w tính từ tâm bánh quay: ở mọi góc xoay, 4 góc vé vẫn nằm trong ô 45° và trong viền. */
 .label.ticket {
-  width: calc(var(--w) * .19 * var(--tk, 1)); height: calc(var(--w) * .18 * var(--tk, 1));
-  margin: calc(var(--w) * -.09 * var(--tk, 1)) 0 0 calc(var(--w) * -.095 * var(--tk, 1));
+  width: calc(var(--w) * .175 * var(--tk, 1)); height: calc(var(--w) * .166 * var(--tk, 1));
+  margin: calc(var(--w) * -.083 * var(--tk, 1)) 0 0 calc(var(--w) * -.0875 * var(--tk, 1));
 }
 /* --tk co vé theo độ rộng ô khi cấu hình có nhiều hơn 8 ô */
 .label.ticket img { width: 100%; height: 100%; max-height: none; object-fit: contain; filter: drop-shadow(0 3px 4px #0009); }
@@ -307,17 +307,6 @@ dialog.sheet[open] { transform: none; }
 }
 @media (max-width: 359px) { .head { --nbw: 56px; } }
 @media (max-width: 420px) { .gift { grid-template-columns: 64px 1fr; gap: 10px; } .gift > img { width: 64px; } .mini { font-size: 13px; padding: 0 10px; } }
-/* Happy Hour: chữ bên trên + hộp bên dưới, nằm dưới vòng quay */
-.happy-wrap { position: relative; z-index: 2; width: min(480px, 100%); display: flex; flex-direction: column; gap: 12px; align-items: stretch; margin-top: 8px; }
-.happy-wrap > h2 { font-size: 26px; font-weight: 900; text-align: center; color: var(--green-800); text-shadow: 0 0 4px #fff, 0 0 8px #fff, 0 2px 0 #fff; }
-.happy-wrap > p { text-align: center; font-weight: 800; color: var(--green-900); text-shadow: 0 0 3px #fff, 0 0 6px #fff; text-wrap: balance; }
-.hh-card { background: #fffffff2; border-radius: 20px; padding: 16px; text-align: left; box-shadow: 0 4px 16px #0b4a1c24; }
-.hh-card h3 { color: var(--green-800); font-size: 19px; margin-bottom: 6px; }
-.hh-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; font-size: 14px; color: var(--muted); margin: 10px 0; }
-.hh-meta b { color: var(--green-800); }
-.hh-status { font-weight: 900; color: var(--green-600); margin-top: 6px; }
-.hh-claim { width: 100%; min-height: 50px; border-radius: 99px; background: linear-gradient(#2c9f44, #0c7a28); color: #fff; font-weight: 900; font-size: 18px; box-shadow: 0 4px 0 #07501a; }
-.hh-claim:disabled { filter: grayscale(.4); opacity: .65; }
 .hero { width: 100%; min-height: calc(100svh - 2 * max(calc(var(--u) * 1.5), 8px)); display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .home { justify-content: flex-start; }
 .info-list { list-style: none; }
@@ -369,12 +358,6 @@ dialog.sheet[open] { transform: none; }
     <div class="turns"><img src="/asset/elements/leaf_128.png" alt=""><span id="turns" role="status">Đang tải lượt quay…</span>
       <button class="plus" id="plusBtn" type="button" data-go="#doi-luot" aria-label="Thêm lượt quay" title="Thêm lượt quay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button></div>
   </div>
-  <section class="happy-wrap" id="paneHappy" aria-labelledby="happyTitle">
-    <h2 id="happyTitle">Happy Hour</h2>
-    <p>Săn voucher trong khung giờ vàng. Mỗi phiên có số lượng giới hạn mỗi ngày, ưu tiên người đủ điều kiện xác nhận sớm nhất.</p>
-    <div class="hh-card"><b id="hhSummary">Đang tải phiên Happy Hour…</b><div class="hh-meta"><span>Điểm Xanh của bạn: <b id="hhPoints">—</b></span><span>Lượt quay còn: <b id="hhTurns">—</b></span></div><p class="note">Điểm Xanh được tính từ tổng đóng góp đã ghi nhận qua My Green.</p></div>
-    <div id="hhList" style="display:flex;flex-direction:column;gap:12px"></div>
-  </section>
   <div class="footer">
     <button class="back" id="backBtn" type="button" data-mygreen><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>My Green</button>
   </div>
@@ -496,7 +479,7 @@ const imgOf = id => id === "concert_ticket" ? IMG.ticket : IMG.clover;
 const isLocal = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 const mock = isLocal && new URLSearchParams(location.search).has("mock");
 // phase: loading | ready | nosession | error
-const S = { phase: "loading", userId: "", turns: 0, gifts: [], spinning: false, seq: 0, greenPoints: 0, happySessions: [], hhLoaded: false, giftsAll: null };
+const S = { phase: "loading", userId: "", turns: 0, gifts: [], spinning: false, seq: 0, greenPoints: 0, giftsAll: null };
 
 const pad = n => String(n).padStart(2, "0");
 const day = iso => {
@@ -556,14 +539,13 @@ function drawWheel() {
     const ticket = s.kind === "ticket";
     const a = i * seg;
     if (ticket) {
-      // Vé theo thành phố, hướng theo ô; nửa dưới lật 180° để vé không bị ngược
-      const flip = a > 90 && a < 270;
+      // Vé theo thành phố; xoay ngược lại góc của đĩa để vé luôn đứng thẳng, kể cả lúc dừng ở dưới kim
       const label = el("div", { className: "label ticket" }, el("img", { src: ticketImg(s.city), alt: "" }));
-      label.style.transform = `rotate(${a}deg) translateY(calc(var(--w) * -.325 * var(--tk, 1)))${flip ? " rotate(180deg)" : ""}`;
+      label.style.transform = `rotate(${a}deg) translateY(calc(var(--w) * -.325 * var(--tk, 1))) rotate(calc(${-a}deg - var(--rot, 0) * 1deg))`;
       return disc.append(label);
     }
     const label = el("div", { className: "label clover" }, el("img", { src: leaf++ % 2 ? IMG.leaf : IMG.clover, alt: "" }));
-    label.style.transform = `rotate(${a}deg) translateY(calc(var(--w) * -.28)) rotate(${-a}deg)`;
+    label.style.transform = `rotate(${a}deg) translateY(calc(var(--w) * -.28)) rotate(calc(${-a}deg - var(--rot, 0) * 1deg))`;
     disc.append(label);
   });
   $("my-lucky").replaceChildren(disc, rim);
@@ -712,7 +694,6 @@ async function refresh() {
   if (r.status === 200) Object.assign(S, { phase: "ready", userId: r.body.userId, turns: r.body.availableTurns, gifts: r.body.gifts || [], greenPoints: r.body.greenPoints ?? S.greenPoints ?? 0 });
   else if (r.status === 401 || r.status === 404) Object.assign(S, { phase: "nosession", turns: 0, gifts: [] });
   else if (S.phase !== "ready") S.phase = "error";
-  if (S.phase === "ready") loadHappy();
   render();
   if (gained > 0) {
     if (location.hash === "#doi-luot") go("");
@@ -766,15 +747,16 @@ async function spin() {
   let out = null;
   try { out = await requestSpin(); } catch (e) { toast(e.message); }
   if (out) {
-    const i = Number.isInteger(out.gift.slotPosition) && indexOfPosition(out.gift.slotPosition) >= 0 ? indexOfPosition(out.gift.slotPosition) : pickSlot(out.gift);
+    let i = Number.isInteger(out.gift.slotPosition) && indexOfPosition(out.gift.slotPosition) >= 0 ? indexOfPosition(out.gift.slotPosition) : pickSlot(out.gift);
+    const isTicket = out.gift.prizeId === "concert_ticket";
+    if (i >= 0 && (SLOTS[i].kind === "ticket") !== isTicket) i = pickSlot(out.gift); // ô không khớp kết quả -> chọn ô đúng loại
     await land(i < 0 ? nearestSlot() : slotAngle(i), 3);
     S.turns = out.remaining;
     if (out.gift.giftId && !S.gifts.some(g => g.giftId === out.gift.giftId)) S.gifts = [...S.gifts, out.gift];
   } else await land(nearestSlot(), 1);
   S.spinning = false;
   render();
-  if (out) showResult(out.gift);
-  if (out) loadHappy();
+  if (out) { showResult(out.gift); refresh(); }
 }
 
 /* ── Hiển thị ── */
@@ -792,11 +774,11 @@ function render() {
   $("backBtn").disabled = S.spinning; // không rời trang khi đang chờ kết quả
   $("giftCount").hidden = !S.gifts.length;
   $("giftCount").textContent = S.gifts.length;
-  renderGifts(); renderHappy();
+  renderGifts();
 }
 async function loadGifts() {
   if (S.phase !== "ready") return;
-  try { const r = await api("/v1/gifts", {cache:"no-store"}); if (r.status === 200) { S.giftsAll = r.body; S.turns = r.body.availableTurns ?? S.turns; S.gifts = r.body.gifts || S.gifts; render(); loadHappy(false); } } catch(_) {}
+  try { const r = await api("/v1/gifts", {cache:"no-store"}); if (r.status === 200) { S.giftsAll = r.body; S.turns = r.body.availableTurns ?? S.turns; S.gifts = r.body.gifts || S.gifts; render(); } } catch(_) {}
 }
 function renderGifts() {
   const out = [];
@@ -884,42 +866,6 @@ function toast(msg) {
   }
   toastTimer = setTimeout(() => { if (t.hidePopover) t.hidePopover(); else t.textContent = ""; }, 4200);
 }
-
-/* ── Happy Hour ── */
-function hhStatusText(s) { return {open:"Đang mở — săn ngay!", upcoming:"Sắp mở", ended:"Đã kết thúc hôm nay", sold_out:"Đã hết quota hôm nay", claimed:"Bạn đã săn phiên này hôm nay", disabled:"Phiên đang tắt"}[s.status] || s.status; }
-async function loadHappy(renderOnly = true) {
-  if (S.phase !== "ready" && S.phase !== "loading") return;
-  try {
-    const r = await api("/v1/happy-hours", {cache:"no-store"});
-    if (r.status === 200) { S.happySessions = r.body.sessions || []; S.turns = r.body.availableTurns; S.greenPoints = r.body.greenPoints; S.hhLoaded = true; }
-  } catch(_) {}
-  renderHappy();
-}
-function renderHappy() {
-  const list = $("hhList"); if (!list) return;
-  $("hhPoints").textContent = S.greenPoints ?? 0; $("hhTurns").textContent = S.turns;
-  $("hhSummary").textContent = S.phase !== "ready" ? "Vui lòng mở Money Hunter từ My Green để săn Happy Hour." : S.hhLoaded ? `Hôm nay có ${S.happySessions.length} phiên Happy Hour` : "Đang tải phiên Happy Hour…";
-  const nodes = S.happySessions.map(sess => {
-    const enoughPoints = (S.greenPoints || 0) >= sess.minGreenPoints;
-    const enoughTurns = S.turns >= sess.costTurns;
-    const canClaim = sess.status === "open" && enoughPoints && enoughTurns;
-    const btn = el("button", {type:"button", className:"hh-claim", disabled: !canClaim, textContent: sess.status === "claimed" ? "Đã săn phiên này" : sess.claimedByMe ? "Đã săn phiên này" : canClaim ? `Săn quà · tốn ${sess.costTurns} lượt` : sess.status === "open" ? (!enoughPoints ? "Chưa đủ Điểm Xanh" : "Chưa đủ lượt quay") : "Săn quà"});
-    btn.onclick = () => claimHappy(sess.sessionId);
-    return el("article", {className:"hh-card"}, el("h3", {textContent:sess.name}), el("p", {textContent:sess.voucherLabel + (sess.voucherAmount ? " · " + sess.voucherAmount : "")}),
-      el("div", {className:"hh-meta"}, el("span", {}, "Giờ: ", el("b", {textContent:sess.startTime + "–" + sess.endTime})), el("span", {}, "Quota hôm nay: ", el("b", {textContent:`${sess.remainingToday}/${sess.quota}`})), el("span", {}, "Điều kiện: ", el("b", {textContent:`từ ${sess.minGreenPoints} Điểm Xanh`})), el("span", {}, "Chi phí: ", el("b", {textContent:sess.costTurns + " lượt quay"}))),
-      el("p", {className:"hh-status", textContent: hhStatusText(sess) + (sess.status==="open" && !enoughPoints ? ` (Bạn có ${S.greenPoints}, cần ${sess.minGreenPoints})` : "") + (sess.status==="open" && enoughPoints && !enoughTurns ? ` (Bạn còn ${S.turns} lượt, cần ${sess.costTurns})` : "")}), btn);
-  });
-  list.replaceChildren(...nodes);
-}
-async function claimHappy(sessionId) {
-  if (mock) { toast("Mock: đã săn Happy Hour."); return; }
-  const r = await api(`/v1/happy-hours/${encodeURIComponent(sessionId)}/claim`, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({userId:S.userId})});
-  if (r.status === 200) { S.turns = r.body.remainingTurns; toast("Săn thành công! Mã: " + r.body.claim.code); await Promise.all([loadHappy(), loadGifts(), refresh()]); return; }
-  toast(r.body.error || "Không săn được Happy Hour.");
-  await loadHappy();
-}
-// Tự làm mới phiên Happy Hour khi trang đang mở
-setInterval(() => { if (!document.hidden && S.phase === "ready") loadHappy(); }, 30000);
 
 /* ── Thêm lượt quay ──
    Không đóng góp trong trang: hộp #doi-luot chỉ hướng dẫn và chuyển về My Green.

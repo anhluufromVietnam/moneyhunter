@@ -182,6 +182,21 @@ async function call(method, path, body, headers) {
     spinResults.push(r.j.gift);
   }
   ok('spin only returns ticket or blessing', spinResults.every(g => g && (g.prizeId === 'concert_ticket' || g.prizeId === 'try_again') && g.prizeId !== 'voucher_50k'));
+  ok('landing slot matches result (ticket slot <-> concert_ticket)', spinResults.every(g => [0, 4].includes(g.slotPosition) === (g.prizeId === 'concert_ticket')));
+  {
+    const books = require('../lib/books');
+    const isTicketSlot = (g) => [0, 4].includes(g.slotPosition);
+    const w0 = await books.getWheel();
+    ok('ticket rules default: 1% per spin, 50/day, once per customer', w0.ticketRules.winRate === 0.01 && w0.ticketRules.dailyLimit === 50 && w0.ticketRules.maxPerUser === 1);
+    process.env.TICKET_WIN_RATE = '1'; process.env.TICKET_DAILY_LIMIT = '100000';
+    books.triggerAddTurn('ONCE_001', 20, 'test');
+    const once = Array.from({ length: 20 }, () => books.spin('ONCE_001').gift);
+    ok('once per customer: 20 spins at 100% -> exactly 1 ticket, then never a ticket slot', once.filter(g => g.prizeId === 'concert_ticket').length === 1 && once[0].prizeId === 'concert_ticket' && once.slice(1).every(g => !isTicketSlot(g)));
+    process.env.TICKET_DAILY_LIMIT = String((await books.getWheel()).ticketRules.grantedToday + 3);
+    const day = Array.from({ length: 10 }, (_, i) => { books.triggerAddTurn('DAY_' + i, 1, 'test'); return books.spin('DAY_' + i).gift; });
+    ok('daily limit: 10 customers, 3 left today -> exactly 3 tickets', day.filter(g => g.prizeId === 'concert_ticket').length === 3 && day.every(g => isTicketSlot(g) === (g.prizeId === 'concert_ticket')));
+    delete process.env.TICKET_WIN_RATE; delete process.env.TICKET_DAILY_LIMIT;
+  }
   ok('ticket gift label names the concert city of its slot', spinResults.filter(g => g.prizeId === 'concert_ticket').every(g => (g.slotPosition === 0 && /Hồ Chí Minh/.test(g.label)) || (g.slotPosition === 4 && /Hà Nội/.test(g.label))));
   r = await call('GET', '/v1/happy-hours', null, { Cookie: gamerCookies });
   ok('happy hours seeded: morning 10-11/100/1, afternoon 15-16/200/2', r.status === 200 && r.j.sessions.some(x => x.sessionId === 'hh_morning' && x.startTime === '10:00' && x.endTime === '11:00' && x.quota === 50 && x.minGreenPoints === 100 && x.costTurns === 1) && r.j.sessions.some(x => x.sessionId === 'hh_afternoon' && x.startTime === '15:00' && x.endTime === '16:00' && x.minGreenPoints === 200 && x.costTurns === 2));

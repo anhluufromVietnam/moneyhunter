@@ -184,7 +184,7 @@ a{color:var(--g);font-weight:700}
       <p style="color:var(--mut)">Vòng quay 12 ô: 2 ô vé + 10 ô lời chúc. Khi kho vé Concert hết số cặp hoặc hết mã vé thật, ô vé tự thành lời chúc khi quay.</p>
       <div id="wheelInfo"></div>
       <div id="wheelSlots"></div>
-      <p style="color:var(--mut)">Kho vé Concert dùng lại bảng <code>prizes/prize_codes</code> hiện có: nạp mã vé bằng <code>npm run codes:import -- concert_ticket path/to/codes.txt</code>. User thắng vé vẫn có giới hạn <code>max_per_user</code> của prize concert_ticket.</p>
+      <p style="color:var(--mut)">Kho vé Concert dùng lại bảng <code>prizes/prize_codes</code> hiện có: nạp mã vé bằng <code>npm run codes:import -- concert_ticket path/to/codes.txt</code>. Luật phát vé (cột trong bảng <code>prizes</code>, đổi bằng SQL): mỗi lượt <b>1%</b> trúng (<code>win_rate</code>), tối đa <b>50 cặp/ngày</b> giờ VN (<code>daily_limit</code>), mỗi khách <b>1 lần</b> (<code>max_per_user</code>). Không trúng / hết quota / hết kho / hết mã thì kim dừng ở ô lời chúc. Trọng số ô chỉ dùng để chọn ô trong cùng loại.</p>
     </section>
 
     <section class="panel" data-pane="usergifts" hidden>

@@ -31,9 +31,29 @@ const all = (n, fn) => Promise.all(Array.from({ length: n }, (_, i) => fn(i)));
   const r2 = await all(100, () => s.spin('many'));
   const gifts = (await s.getUser('many')).gifts;
   const n = (id) => gifts.filter((g) => g.prizeId === id).length;
-  ok('limits: 2 tickets, 1 of each voucher', n('concert_ticket') <= 2 && ['voucher_50k', 'voucher_100k', 'voucher_be_50k'].every((v) => n(v) <= 1));
-  const miss = r2.find((r) => r.gift.prizeId === 'try_again');
-  ok('over limit -> try_again, not in gifts', miss && miss.gift.code === null && !gifts.some((g) => g.prizeId === 'try_again'));
+  const slotKind = Object.fromEntries((await s.getWheel()).slots.map((x) => [x.position, x.kind]));
+  const matches = (rs) => rs.every((r) => (slotKind[r.gift.slotPosition] === 'ticket') === (r.gift.prizeId === 'concert_ticket'));
+  ok('ticket rules seeded: 1% per spin, 50/day, once per customer', (await s.getWheel()).ticketRules.winRate === 0.01 && (await s.getWheel()).ticketRules.dailyLimit === 50 && (await s.getWheel()).ticketRules.maxPerUser === 1);
+  ok('default 1%: 100 spins -> at most 1 ticket, no old vouchers', n('concert_ticket') <= 1 && ['voucher_50k', 'voucher_100k', 'voucher_be_50k'].every((v) => n(v) === 0));
+  ok('landing slot always matches result (ticket slot <-> ticket)', matches(r2));
+  ok('blessings are not stored as gifts', !gifts.some((g) => g.prizeId === 'try_again'));
+  // Mỗi khách chỉ trúng 1 lần, kể cả quay song song với tỷ lệ 100%
+  await q("UPDATE prizes SET win_rate = 1, daily_limit = 100000 WHERE prize_id = 'concert_ticket'");
+  await all(30, () => s.triggerAddTurn('lucky', 1));
+  const rOnce = await all(30, () => s.spin('lucky'));
+  ok('once per customer: 30 concurrent spins at 100% -> exactly 1 ticket, rest on blessing slots', rOnce.filter((r) => r.gift.prizeId === 'concert_ticket').length === 1 && matches(rOnce));
+  // Quota ngày: 50 người cùng quay, chỉ còn 3 suất hôm nay -> đúng 3 vé
+  const today = (await s.getWheel()).ticketRules.grantedToday;
+  await q("UPDATE prizes SET daily_limit = $1 WHERE prize_id = 'concert_ticket'", [today + 3]);
+  await all(50, (i) => s.triggerAddTurn('day' + i, 1));
+  const rDay = await all(50, (i) => s.spin('day' + i));
+  ok('daily limit: 50 concurrent users, 3 left today -> exactly 3 tickets', rDay.filter((r) => r.gift.prizeId === 'concert_ticket').length === 3 && matches(rDay));
+  // Hết kho vé: không dừng ở ô vé rồi báo lời chúc
+  await q("UPDATE prizes SET daily_limit = 100000, stock_total = stock_used WHERE prize_id = 'concert_ticket'");
+  await all(40, (i) => s.triggerAddTurn('soldout' + i, 1));
+  const r2b = await all(40, (i) => s.spin('soldout' + i));
+  ok('ticket sold out -> every spin lands on a blessing slot', r2b.every((r) => r.gift.prizeId === 'try_again' && slotKind[r.gift.slotPosition] === 'blessing'));
+  await q("UPDATE prizes SET stock_total = 400, win_rate = 0.01, daily_limit = 50 WHERE prize_id = 'concert_ticket'");
 
   await only('voucher_be_50k');
   const used = (await q("SELECT stock_used FROM prizes WHERE prize_id = 'voucher_be_50k'")).rows[0].stock_used;
