@@ -48,6 +48,15 @@ const all = (n, fn) => Promise.all(Array.from({ length: n }, (_, i) => fn(i)));
   await all(50, (i) => s.triggerAddTurn('day' + i, 1));
   const rDay = await all(50, (i) => s.spin('day' + i));
   ok('daily limit: 50 concurrent users, 3 left today -> exactly 3 tickets', rDay.filter((r) => r.gift.prizeId === 'concert_ticket').length === 3 && matches(rDay));
+  // Kho theo thành phố: HCM (ô 0) 130, HN (ô 4) 270; hết kho HCM thì mọi vé trúng là HN
+  const wslots = (await s.getWheel()).slots;
+  ok('city stock seeded: HCM 130, HN 270', wslots.find((x) => x.position === 0).stockTotal === 130 && wslots.find((x) => x.position === 4).stockTotal === 270);
+  await q("UPDATE prizes SET daily_limit = 100000 WHERE prize_id = 'concert_ticket'");
+  await q('UPDATE wheel_slots SET stock_total = stock_used WHERE position = 0');
+  await all(20, (i) => s.triggerAddTurn('hnonly' + i, 1));
+  const rHn = await all(20, (i) => s.spin('hnonly' + i));
+  ok('HCM sold out -> every ticket is Hà Nội (slot 4)', rHn.every((r) => r.gift.prizeId !== 'concert_ticket' || (r.gift.slotPosition === 4 && /Hà Nội/.test(r.gift.label))) && rHn.some((r) => r.gift.prizeId === 'concert_ticket'));
+  await q('UPDATE wheel_slots SET stock_total = 130 WHERE position = 0');
   // Hết kho vé: không dừng ở ô vé rồi báo lời chúc
   await q("UPDATE prizes SET daily_limit = 100000, stock_total = stock_used WHERE prize_id = 'concert_ticket'");
   await all(40, (i) => s.triggerAddTurn('soldout' + i, 1));

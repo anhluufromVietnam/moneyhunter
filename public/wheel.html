@@ -233,16 +233,13 @@ dialog::backdrop { background: #06331599; backdrop-filter: blur(4px); }
 }
 #rLead { font-size: 14px; color: var(--muted); }
 #rName { font-size: clamp(17px, 2.7svh, 21px); font-weight: 900; line-height: 1.25; text-wrap: balance; }
-.codebox { width: 100%; flex: none; background: #fff; border: 2px solid #f3c64a; border-radius: 16px; padding: 8px 10px 8px 14px; margin: 4px 0 0; box-shadow: 0 3px 10px #0b4a1c1a; }
-.codebox > span { display: block; font-size: 13px; color: var(--muted); }
-.coderow { display: flex; align-items: center; justify-content: center; gap: 10px; }
-.codebox b { font-size: clamp(20px, 3.4svh, 26px); font-weight: 900; color: var(--green-600); letter-spacing: .5px; overflow-wrap: anywhere; user-select: all; }
-.coderow .mini { flex: none; min-height: 36px; }
 #result .note { font-size: 13px; }
 #result .dfoot { padding: clamp(6px, 1.2svh, 10px) 18px clamp(10px, 2svh, 18px); gap: 2px; }
 #result .dfoot .cta { min-height: 50px; font-size: 20px; }
 .note { font-size: 14px; color: var(--muted); }
-.glead { flex: none; text-align: center; font-size: 16px; font-weight: 900; color: var(--green-800); text-wrap: balance; padding: 0 6px 2px; }
+.steps .st { display: block; color: var(--green-800); font-weight: 900; }
+.info-list a { color: var(--green-600); font-weight: 900; overflow-wrap: anywhere; }
+.city + .city { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #cfe8c4; }
 .bit { position: fixed; top: -20px; width: 10px; height: 16px; border-radius: 3px; pointer-events: none; animation: fall linear forwards; }
 @keyframes fall { to { transform: translate(var(--dx), 110vh) rotate(720deg); } }
 
@@ -312,10 +309,6 @@ dialog.sheet[open] { transform: none; }
 .info-list { list-style: none; }
 .info-list li + li { margin-top: 4px; }
 .info-list b { color: var(--green-800); }
-.gtable { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; text-align: center; }
-.gtable th, .gtable td { padding: 6px 4px; border: 1px solid #cfe8c4; }
-.gtable td:nth-child(2) { white-space: nowrap; }
-.gtable th { background: var(--mint); color: var(--green-800); font-weight: 900; }
 .card p + p, .card p + ol, .card p + ul, .card ol + p { margin-top: 6px; }
 /* Điện thoại xoay ngang: vòng quay bên trái, logo + lượt quay bên phải */
 @media (max-height: 500px) and (min-aspect-ratio: 1/1) {
@@ -379,19 +372,15 @@ dialog.sheet[open] { transform: none; }
       <li>Thực hiện các giao dịch trong danh mục đối tác xanh của My Green để tích lũy Điểm Xanh.</li>
       <li>Tại trang chủ My Green, nhấn nút “Đóng góp”, chọn quỹ/dự án cộng đồng và đóng góp từ <b>100 Điểm Xanh</b> trở lên để nhận <b>01 lượt quay</b>.</li>
       <li>Truy cập Money Hunter để nhận 01 lượt quay may mắn và có cơ hội trúng vé concert Sao Nhập Ngũ.</li></ol></div>
-    <div class="card"><h3>Cơ cấu giải thưởng</h3>
-      <p>400 cặp vé concert Sao Nhập Ngũ. Cụ thể:</p>
-      <table class="gtable"><thead><tr><th>Địa điểm tổ chức</th><th>Ngày tổ chức</th><th>Số lượng vé (cặp)</th></tr></thead>
-        <tbody><tr><td>TP. Hà Nội</td><td>02/01/2027</td><td>225 cặp vé</td></tr><tr><td>TP. Hồ Chí Minh</td><td>20/12/2026</td><td>175 cặp vé</td></tr></tbody></table></div>
     <div class="card"><h3>Cách thức nhận thưởng</h3><ol class="steps">
-      <li>Sao chép mã đổi quà được cung cấp tại mục “Quà của tôi”. Phần thưởng được lưu tại mục “Quà của tôi” ngay sau khi bạn trúng thưởng.</li>
-      <li>Nhấn “Đổi vé ngay” để truy cập trang đổi vé của Viettel Media.</li>
-      <li>Nhập mã đổi quà trên trang của Viettel Media để nhận vé concert.</li></ol></div>
+      <li><b class="st">Nhận mã đổi vé</b>Trong vòng 03 ngày kể từ khi trúng thưởng, khách hàng nhận mã đổi vé qua SMS từ Alias “VTMONEY” gửi đến số điện thoại đã đăng ký Viettel Money.</li>
+      <li><b class="st">Truy cập trang đổi vé</b>Tại mục “Quà của tôi” trên My Green, khách hàng nhấn vào đường dẫn đổi vé được cung cấp. Sau khi truy cập, khách hàng nhập số điện thoại và mã OTP để xác thực thông tin.</li>
+      <li><b class="st">Nhập mã đổi vé và nhận vé concert</b>Nhập mã đổi vé đã nhận qua SMS, làm theo hướng dẫn trên trang đổi vé để nhận vé concert.</li></ol>
+      <p>Hotline hỗ trợ: <b>1800 9000</b> (miễn phí).</p></div>
     <div class="card"><h3>Lưu ý</h3><ul>
       <li>Mỗi lượt quay chỉ được sử dụng 01 lần. Hết lượt, bạn cần đóng góp thêm Điểm Xanh để nhận lượt quay mới.</li>
       <li>Không giới hạn số lần quay và số lần trúng thưởng trong thời gian chương trình còn hiệu lực và còn giải thưởng.</li>
       <li>Lượt quay chưa sử dụng được bảo lưu đến khi chương trình kết thúc.</li>
-      <li>Các ô lời chúc tương ứng với kết quả không trúng thưởng.</li>
       <li>Hotline hỗ trợ: <b>1800 9000</b> (miễn phí).</li></ul></div>
   </div>
   <div class="body" id="paneGifts" role="tabpanel" aria-labelledby="tabGifts" tabindex="0" hidden></div>
@@ -422,7 +411,6 @@ dialog.sheet[open] { transform: none; }
     <img class="stars" id="rStars" src="/asset/elements/3_sao_512w.png" alt="">
     <div class="artwrap"><img class="art" id="rArt" alt=""></div>
     <div id="rLead"></div><div id="rName"></div>
-    <div class="codebox" id="rBox"><span>Mã đổi quà</span><div class="coderow"><b id="rCode"></b><button class="mini" id="rCopy" type="button">Sao chép</button></div></div>
     <p class="note" id="rNote"></p>
   </div>
   <div class="dfoot"><button class="cta" id="rMain" type="button"></button><button class="link" id="rMore" type="button"></button></div>
@@ -433,7 +421,7 @@ dialog.sheet[open] { transform: none; }
   <button class="x" type="button" data-close aria-label="Đóng">×</button>
   <div class="dhead"><h2 id="gTitle">Hướng dẫn nhận vé</h2></div>
   <div class="body" id="gBody"></div>
-  <div class="dfoot"><button class="cta" id="gRedeem" type="button">Đổi vé ngay</button><button class="link" type="button" data-close>Đóng</button></div>
+  <div class="dfoot"><button class="cta" type="button" data-close>Đóng</button></div>
 </dialog>
 <button class="sound" id="soundBtn" type="button" aria-pressed="true" aria-label="Âm thanh" title="Bật/tắt âm thanh">
   <svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -449,10 +437,11 @@ dialog.sheet[open] { transform: none; }
 const CFG = window.MH_CONFIG || {};
 const MYGREEN_URL = CFG.mygreenUrl || "";              // MYGREEN_URL: trang chủ My Green
 const MYGREEN_DONATE_URL = CFG.mygreenDonateUrl || ""; // MYGREEN_DONATE_URL: deeplink màn "Dự án Quỹ cộng đồng"
-const VIETTEL_MEDIA_URL = CFG.viettelMediaUrl || "";   // VIETTEL_MEDIA_URL: trang đổi vé của Viettel Media
 const CITY = {
-  hcm: { name: "TP. Hồ Chí Minh", title: "tại TP. Hồ Chí Minh", art: "HỒ CHÍ MINH", date: "20/12/2026" },
-  hn: { name: "TP. Hà Nội", title: "tại Hà Nội", art: "HÀ NỘI", date: "02/01/2027" }
+  hcm: { name: "TP. Hồ Chí Minh", title: "tại TP. Hồ Chí Minh", art: "HỒ CHÍ MINH", date: "20/12/2026",
+    venue: "Vạn Phúc City, TP. Hồ Chí Minh.", link: "https://vticket.com.vn/doive/concert-sao-nhap-ngu-day-3" },
+  hn: { name: "TP. Hà Nội", title: "tại Hà Nội", art: "HÀ NỘI", date: "02/01/2027",
+    venue: "Sân vận động Mỹ Đình, TP. Hà Nội.", link: "https://vticket.com.vn/doive/concert-sao-nhap-ngu-day-4" }
 };
 
 const $ = id => document.getElementById(id);
@@ -707,7 +696,7 @@ async function requestSpin() {
     const pos = params.has("win") ? (params.get("win") === "hn" ? 4 : 0) : Math.floor(Math.random() * SLOTS.length);
     const slot = SLOTS[pos] || SLOTS[0], ticket = slot.kind === "ticket";
     const label = ticket ? slot.label : "Chúc bạn một ngày xanh!";
-    return { remaining: S.turns - 1, gift: { giftId: ticket ? "mock" + Date.now() : null, prizeId: ticket ? "concert_ticket" : "try_again", label, code: ticket ? "MOCK-TEST-0000000" : null, blessing: ticket ? null : label, slotPosition: slot.position, grantedAt: new Date().toISOString(), expiresAt: null } };
+    return { remaining: S.turns - 1, gift: { giftId: ticket ? "mock" + Date.now() : null, prizeId: ticket ? "concert_ticket" : "try_again", label, code: null, blessing: ticket ? null : label, slotPosition: slot.position, grantedAt: new Date().toISOString(), expiresAt: null } };
   }
   let r;
   try {
@@ -789,10 +778,9 @@ function renderGifts() {
       el("div", {}, el("b", { textContent: `${pad(S.turns)} lượt chơi Money Hunter` }), el("small", { textContent: "Bảo lưu đến khi chương trình kết thúc" }),
         el("div", { className: "acts" }, el("button", { type: "button", className: "mini solid", textContent: "Quay ngay", onclick: spin })))));
     [...S.gifts].reverse().forEach(g => out.push(el("div", { className: "card gift" }, el("img", { src: g.prizeId === "concert_ticket" ? ticketImg(cityOf(g)) : imgOf(g.prizeId), alt: "" }),
-      el("div", {}, el("b", { textContent: giftTitle(g) }), el("small", {}, "Mã đổi quà: ", el("code", { textContent: g.code })),
+      el("div", {}, el("b", { textContent: giftTitle(g) }),
         el("small", { textContent: "Nhận ngày: " + day(g.grantedAt) }),
-        el("div", { className: "acts" }, el("button", { type: "button", className: "mini", textContent: "Sao chép mã", onclick: () => copy(g.code) }),
-          el("button", { type: "button", className: "mini", textContent: "Cách nhận", onclick: () => openGuide(g) }))))));
+        el("div", { className: "acts" }, el("button", { type: "button", className: "mini", textContent: "Cách nhận", onclick: () => openGuide(g) }))))));
     (S.giftsAll?.happyHour || []).forEach(g => out.push(el("div", { className:"card gift" }, el("img", { src:"/asset/elements/money_hunter_256.png", alt:"" }),
       el("div", {}, el("b", { textContent: g.label + " · " + (g.sessionName || "") }), el("small", {}, "Mã voucher: ", el("code", { textContent:g.code || "" })), el("small", { textContent:"Nhận ngày: " + day(g.grantedAt) + " · " + ({ granted: "Đã nhận", used: "Đã sử dụng", revoked: "Đã thu hồi" }[g.status] || g.status) }),
         el("div", { className:"acts" }, el("button", { type:"button", className:"mini", textContent:"Sao chép mã", onclick:()=>copy(g.code) }))))));
@@ -810,10 +798,7 @@ function showResult(g) {
   $("rArt").alt = city ? "Vé Sao Nhập Ngũ Concert " + CITY[city].name : "";
   $("rLead").textContent = win ? "Bạn đã trúng" : "Lời chúc dành cho bạn";
   $("rName").textContent = win ? giftTitle(g) : (g.blessing || g.label || "Chúc bạn may mắn ở lượt quay tiếp theo!");
-  $("rBox").style.display = g.code ? "" : "none";
-  $("rCode").textContent = g.code || "";
-  $("rCopy").onclick = () => copy(g.code);
-  $("rNote").textContent = !win ? "" : mock ? "Chế độ kiểm thử, mã không có giá trị." : "Quà tặng đã được lưu tại mục Quà của tôi.";
+  $("rNote").textContent = win ? "Quà tặng đã được lưu tại mục Quà của tôi." : "";
   $("rMain").textContent = win ? "Hướng dẫn nhận vé" : "Quà của tôi";
   $("rMain").onclick = () => { $("result").close(); if (win) openGuide(g); else go("#qua-cua-toi"); };
   $("rMore").textContent = S.turns > 0 ? `Quay tiếp (còn ${pad(S.turns)} lượt)` : "Thêm lượt quay";
@@ -827,22 +812,28 @@ let guideGift = null;
 function openGuide(g) { guideGift = g; go("#huong-dan"); }
 function renderGuide() {
   const g = guideGift, city = cityOf(g);
-  const info = [["Mã đổi quà", g.code || ""], ["Hạng vé", g.ticketClass || "Đang cập nhật"], ["Loại vé", g.ticketType || "Đang cập nhật"],
-    ["Ngày tổ chức", city ? CITY[city].date : "Đang cập nhật"], ["Địa điểm", city ? CITY[city].name : "Đang cập nhật"]];
+  // Box 1 theo thành phố của vé; vé cũ không rõ thành phố thì hiện cả hai
+  const cityInfo = c => el("ul", { className: "info-list city" },
+    city ? null : el("li", {}, el("b", { textContent: "Vé " + CITY[c].name })),
+    el("li", { textContent: "- Ngày tổ chức: " + CITY[c].date }),
+    el("li", { textContent: "- Địa điểm tổ chức: " + CITY[c].venue }),
+    el("li", {}, "- Truy cập đường link sau để nhận vé: ", el("a", { href: CITY[c].link, target: "_blank", rel: "noopener noreferrer", textContent: CITY[c].link })));
+  const steps = [
+    ["Nhận mã đổi vé", "Trong vòng 03 ngày kể từ khi trúng thưởng, khách hàng nhận mã đổi vé qua SMS từ Alias “VTMONEY” gửi đến số điện thoại đã đăng ký Viettel Money."],
+    ["Truy cập trang đổi vé", "Tại mục “Quà của tôi” trên My Green, khách hàng nhấn vào đường dẫn đổi vé được cung cấp. Sau khi truy cập, khách hàng nhập số điện thoại và mã OTP để xác thực thông tin."],
+    ["Nhập mã đổi vé và nhận vé concert", "Nhập mã đổi vé đã nhận qua SMS và làm theo hướng dẫn trên trang đổi vé để nhận vé concert điện tử."]];
+  const notes = [
+    "Khách hàng có trách nhiệm bảo mật mã đổi vé và không chia sẻ cho người khác.",
+    "Thời hạn đổi vé: Trước ngày 19/12/2026 (TP.HCM) và trước ngày 01/01/2027 (Hà Nội).",
+    "Trường hợp không nhận được mã đổi vé hoặc gặp khó khăn trong quá trình đổi vé, khách hàng liên hệ qua Fanpage chính thức của Viettel Money để được hỗ trợ."];
   $("gBody").replaceChildren(
-    // Theo mục II: một dòng chúc mừng, rồi 2 box trắng (Thông tin giải thưởng, Cách nhận vé)
-    el("p", { className: "glead", textContent: "Chúc mừng bạn đã trúng 01 cặp vé concert Sao Nhập Ngũ 2026!" }),
-    el("div", { className: "card" }, el("h3", { textContent: "Thông tin giải thưởng" }),
-      el("ul", { className: "info-list" }, ...info.map(([k, v]) => el("li", {}, "- " + k + ": ", el("b", { textContent: v })))),
-      g.code ? el("button", { type: "button", className: "mini", style: "margin-top:8px", textContent: "Sao chép mã", onclick: () => copy(g.code) }) : null),
+    el("div", { className: "card" }, el("h3", { textContent: "Thông tin giải thưởng" }), ...(city ? [city] : ["hn", "hcm"]).map(cityInfo)),
     el("div", { className: "card" }, el("h3", { textContent: "Cách nhận vé" }),
-      el("ol", { className: "steps" }, ...["Sao chép mã đổi quà được cung cấp ở trên.", "Nhấn “Đổi vé ngay” để truy cập trang đổi vé của Viettel Media.", "Nhập mã đổi quà trên trang của Viettel Media để nhận vé concert."].map(t => el("li", { textContent: t }))),
-      el("p", {}, el("b", { textContent: "Lưu ý: " }), "Vui lòng bảo mật mã đổi quà và không chia sẻ cho người khác.")));
+      el("ol", { className: "steps" }, ...steps.map(([t, d]) => el("li", {}, el("b", { className: "st", textContent: t }), d))),
+      el("p", {}, el("b", { textContent: "Lưu ý:" })),
+      el("ul", {}, ...notes.map(t => el("li", { textContent: t }))),
+      el("p", {}, "Hotline hỗ trợ: ", el("b", { textContent: "1800 9000" }), " (miễn phí).")));
 }
-$("gRedeem").onclick = () => {
-  if (VIETTEL_MEDIA_URL) location.href = VIETTEL_MEDIA_URL;
-  else toast("Trang đổi vé của Viettel Media sẽ được cập nhật sớm. Vui lòng giữ mã đổi quà tại Quà của tôi.");
-};
 function burst() {
   for (let i = 0; i < 46; i++) {
     const b = el("i", { className: "bit" });

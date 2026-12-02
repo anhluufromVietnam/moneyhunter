@@ -196,6 +196,21 @@ async function call(method, path, body, headers) {
     const day = Array.from({ length: 10 }, (_, i) => { books.triggerAddTurn('DAY_' + i, 1, 'test'); return books.spin('DAY_' + i).gift; });
     ok('daily limit: 10 customers, 3 left today -> exactly 3 tickets', day.filter(g => g.prizeId === 'concert_ticket').length === 3 && day.every(g => isTicketSlot(g) === (g.prizeId === 'concert_ticket')));
     delete process.env.TICKET_WIN_RATE; delete process.env.TICKET_DAILY_LIMIT;
+    // Kho theo thành phố + mã vé chỉ admin thấy (khách nhận mã qua SMS)
+    const wc = await books.getWheel();
+    ok('city stock: HCM 130 + HN 270 = 400', wc.slots.find(x => x.position === 0).stockTotal === 130 && wc.slots.find(x => x.position === 4).stockTotal === 270 && wc.ticketStock.total === 400);
+    process.env.TICKET_WIN_RATE = '1'; process.env.TICKET_DAILY_LIMIT = '100000';
+    const codeEntry = await fetch(`http://127.0.0.1:${port}/entry?userId=CODE_001&token=${jwt}`, { headers: { 'Accept': 'text/html' }, redirect: 'manual' });
+    const codeCookies = (codeEntry.headers.getSetCookie ? codeEntry.headers.getSetCookie() : []).map(c => c.split(';')[0]).join('; ');
+    books.triggerAddTurn('CODE_001', 1, 'test');
+    const won = await call('POST', '/v1/spin', {}, { Cookie: codeCookies });
+    delete process.env.TICKET_WIN_RATE; delete process.env.TICKET_DAILY_LIMIT;
+    const sess = await call('GET', '/v1/session', null, { Cookie: codeCookies });
+    const mine = await call('GET', '/v1/gifts', null, { Cookie: codeCookies });
+    const adminView = await call('GET', '/v1/users/CODE_001', null, { Authorization: 'Bearer ' + jwt });
+    ok('customer never receives ticket code (spin, session, my gifts)', won.status === 200 && won.j.gift.prizeId === 'concert_ticket' && won.j.gift.code === null
+      && sess.j.gifts.length === 1 && sess.j.gifts.every(g => g.code === null) && mine.j.gifts.every(g => g.code === null));
+    ok('admin still sees the ticket code', adminView.status === 200 && adminView.j.gifts.length === 1 && /^MG-SNN-/.test(adminView.j.gifts[0].code));
   }
   ok('ticket gift label names the concert city of its slot', spinResults.filter(g => g.prizeId === 'concert_ticket').every(g => (g.slotPosition === 0 && /Hồ Chí Minh/.test(g.label)) || (g.slotPosition === 4 && /Hà Nội/.test(g.label))));
   r = await call('GET', '/v1/happy-hours', null, { Cookie: gamerCookies });
