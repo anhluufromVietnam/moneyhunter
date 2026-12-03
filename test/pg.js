@@ -64,13 +64,19 @@ const all = (n, fn) => Promise.all(Array.from({ length: n }, (_, i) => fn(i)));
   ok('ticket sold out -> every spin lands on a blessing slot', r2b.every((r) => r.gift.prizeId === 'try_again' && slotKind[r.gift.slotPosition] === 'blessing'));
   await q("UPDATE prizes SET stock_total = 400, win_rate = 0.01, daily_limit = 50 WHERE prize_id = 'concert_ticket'");
 
-  await only('voucher_be_50k');
-  const used = (await q("SELECT stock_used FROM prizes WHERE prize_id = 'voucher_be_50k'")).rows[0].stock_used;
-  await stock('voucher_be_50k', used + 10);
+  // Sau migrate: Happy Hour tắt hẳn, ô vé có thành phố + hạn đổi
+  ok('happy hour sessions all disabled after migrate (010)', (await q('SELECT count(*)::int AS n FROM happy_hour_sessions WHERE active')).rows[0].n === 0);
+  const tslots = (await s.getWheel()).slots.filter((x) => x.kind === 'ticket');
+  ok('ticket slots carry city + expiry (HCM 19/12, HN 01/01/2027 VN)', tslots.find((x) => x.city === 'hcm').expiresAt === '2026-12-18T17:00:00.000Z' && tslots.find((x) => x.city === 'hn').expiresAt === '2026-12-31T17:00:00.000Z');
+
+  // 1000 người quay cùng lúc, kho chỉ còn 10 vé -> đúng 10 vé, mã không trùng
+  await q("UPDATE prizes SET win_rate = 1, daily_limit = 100000, stock_total = stock_used + 10 WHERE prize_id = 'concert_ticket'");
   await all(1000, (i) => s.triggerAddTurn('crowd' + i, 1));
   const r3 = await all(1000, (i) => s.spin('crowd' + i));
   const won = r3.filter((r) => r.gift && r.gift.code);
-  ok('1000 users, 10 gifts -> exactly 10, unique codes', won.length === 10 && new Set(won.map((r) => r.gift.code)).size === 10 && r3.every((r) => !r.error));
+  ok('1000 users, 10 tickets left -> exactly 10, unique codes', won.length === 10 && new Set(won.map((r) => r.gift.code)).size === 10 && r3.every((r) => !r.error) && matches(r3));
+  ok('ticket gifts store city + city expiry', won.every((r) => ['hn', 'hcm'].includes(r.gift.city) && r.gift.expiresAt === (r.gift.city === 'hn' ? '2026-12-31T17:00:00.000Z' : '2026-12-18T17:00:00.000Z')));
+  await q("UPDATE prizes SET stock_total = 400 WHERE prize_id = 'concert_ticket'");
 
   const key = { partnerId: 'mygreen', requestKey: 'tx-1' };
   const r4 = await all(10, () => s.triggerAddTurn('idem', 1, 'x', key));
@@ -78,37 +84,42 @@ const all = (n, fn) => Promise.all(Array.from({ length: n }, (_, i) => fn(i)));
   ok('key reused for other user -> 409', (await s.triggerAddTurn('idem2', 1, 'x', key)).status === 409);
   ok('rejected reuse leaves no user', (await s.getUser('idem2')) === null);
 
+  // Chế độ mã thật (pool), mã tách theo thành phố: chỉ có 3 mã Hà Nội -> đúng 3 người trúng, đều là vé Hà Nội
   const p = createStore(url, { codeMode: 'pool', max: 20 });
-  await only('voucher_100k'); await stock('voucher_100k', 100);
-  ok('import codes', (await importCodes(admin, 'voucher_100k', '﻿REAL-1\r\nREAL-2\r\nREAL-3\r\n')) === 3);
-  ok('import rejects duplicates atomically', await throws(() => importCodes(admin, 'voucher_100k', 'REAL-4\nREAL-1')) && !(await q("SELECT 1 FROM prize_codes WHERE code = 'REAL-4'")).rowCount);
-  ok('import rejects CSV columns', await throws(() => importCodes(admin, 'voucher_100k', 'A,B')));
-  const log = console.error; console.error = () => {};
+  ok('import concert codes needs a city', await throws(() => importCodes(admin, 'concert_ticket', 'REAL-0')));
+  ok('import codes (Hà Nội)', (await importCodes(admin, 'concert_ticket:hn', '﻿REAL-1\r\nREAL-2\r\nREAL-3\r\n')) === 3);
+  ok('import rejects duplicates atomically', await throws(() => importCodes(admin, 'concert_ticket:hn', 'REAL-4\nREAL-1')) && !(await q("SELECT 1 FROM prize_codes WHERE code = 'REAL-4'")).rowCount);
+  ok('import rejects CSV columns', await throws(() => importCodes(admin, 'concert_ticket:hcm', 'A,B')));
+  ok('import rejects unknown city', await throws(() => importCodes(admin, 'concert_ticket:dn', 'X-1')));
   await all(50, (i) => s.triggerAddTurn('pool' + i, 1));
   const r5 = await all(50, (i) => p.spin('pool' + i));
-  console.error = log;
-  ok('pool mode: 3 codes -> 3 winners', r5.filter((r) => r.gift.code).map((r) => r.gift.code).sort().join() === 'REAL-1,REAL-2,REAL-3');
+  const poolWins = r5.filter((r) => r.gift.code);
+  ok('pool mode: 3 Hà Nội codes -> 3 winners, all Hà Nội, real codes only', poolWins.map((r) => r.gift.code).sort().join() === 'REAL-1,REAL-2,REAL-3' && poolWins.every((r) => r.gift.slotPosition === 4 && r.gift.city === 'hn') && matches(r5));
 
-  await s.triggerAddTurn('crash', 1); await only('voucher_50k'); await stock('voucher_50k', 100);
+  // Lỗi giữa chừng: hoàn lượt và kho
+  await s.triggerAddTurn('crash', 1);
   await q("ALTER TABLE gifts ADD CONSTRAINT boom CHECK (user_id <> 'crash')");
-  const before = (await q("SELECT stock_used FROM prizes WHERE prize_id = 'voucher_50k'")).rows[0].stock_used;
+  const before = (await q("SELECT stock_used FROM prizes WHERE prize_id = 'concert_ticket'")).rows[0].stock_used;
   const failed = await throws(() => s.spin('crash'));
   await q('ALTER TABLE gifts DROP CONSTRAINT boom');
-  const after = (await q("SELECT stock_used FROM prizes WHERE prize_id = 'voucher_50k'")).rows[0].stock_used;
+  const after = (await q("SELECT stock_used FROM prizes WHERE prize_id = 'concert_ticket'")).rows[0].stock_used;
   ok('failure mid-spin rolls back turn and stock', failed && (await s.getUser('crash')).turns === 1 && before === after);
 
-  // Mất kết nối giữa transaction: giữ khóa dòng kho để lượt quay phải chờ, rồi cắt backend của nó.
-  const blocker = await admin.connect();
-  await blocker.query('BEGIN'); await blocker.query("SELECT 1 FROM prizes WHERE prize_id = 'voucher_50k' FOR UPDATE");
-  const pending = throws(() => s.spin('crash'));
-  let killed = 0;
-  for (let i = 0; i < 50 && !killed; i++) {
-    await new Promise((r) => setTimeout(r, 50));
-    killed = (await q("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE 'UPDATE prizes%'")).rowCount;
-  }
-  await blocker.query('ROLLBACK'); blocker.release();
-  ok('connection killed mid-spin keeps the turn', killed === 1 && (await pending) && (await s.getUser('crash')).turns === 1);
-  ok('pool recovers after kill', !!(await s.spin('crash')).gift.code);
+  // Mất kết nối giữa transaction: cần nhiều phiên Postgres thật; PGlite (PGLITE_TEST=1) chỉ có 1 phiên nên bỏ qua.
+  if (!process.env.PGLITE_TEST) {
+    const blocker = await admin.connect();
+    await blocker.query('BEGIN'); await blocker.query("SELECT 1 FROM prizes WHERE prize_id = 'concert_ticket' FOR UPDATE");
+    const pending = throws(() => s.spin('crash'));
+    let killed = 0;
+    for (let i = 0; i < 50 && !killed; i++) {
+      await new Promise((r) => setTimeout(r, 50));
+      killed = (await q("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE '%FROM prizes WHERE prize_id = ''concert_ticket'' FOR UPDATE%'")).rowCount;
+    }
+    await blocker.query('ROLLBACK'); blocker.release();
+    ok('connection killed mid-spin keeps the turn', killed === 1 && (await pending) && (await s.getUser('crash')).turns === 1);
+    ok('spin recovers after kill', !!(await s.spin('crash')).gift.code);
+  } else ok('spin recovers after failure', !!(await s.spin('crash')).gift.code);
+  await q("UPDATE prizes SET win_rate = 0.01, daily_limit = 50 WHERE prize_id = 'concert_ticket'");
 
   await s.triggerAddTurn('pts', 1); await s.seedDemoPoints('pts', 350);
   const r6 = await all(10, () => s.demoContribute('pts', 100));

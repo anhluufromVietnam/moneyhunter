@@ -468,7 +468,10 @@ const imgOf = id => id === "concert_ticket" ? IMG.ticket : IMG.clover;
 const isLocal = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 const mock = isLocal && new URLSearchParams(location.search).has("mock");
 // phase: loading | ready | nosession | error
-const S = { phase: "loading", userId: "", turns: 0, gifts: [], spinning: false, seq: 0, greenPoints: 0, giftsAll: null };
+const S = { phase: "loading", userId: "", turns: 0, gifts: [], spinning: false, seq: 0, giftsAll: null, program: null };
+// Thông báo khi ngoài thời gian chương trình (server chặn quay và cộng lượt ngoài 05–20/12/2026)
+const PROGRAM_MSG = { upcoming: "Chương trình bắt đầu từ 05/12/2026", ended: "Chương trình đã kết thúc" };
+const programClosed = () => S.program && PROGRAM_MSG[S.program.status];
 
 const pad = n => String(n).padStart(2, "0");
 const day = iso => {
@@ -680,7 +683,7 @@ async function refresh() {
   try { r = await api("/v1/session", { cache: "no-store" }); } catch (_) { r = { status: 0 }; }
   if (seq !== S.seq || S.spinning) return;
   const gained = r.status === 200 && S.phase === "ready" ? r.body.availableTurns - S.turns : 0;
-  if (r.status === 200) Object.assign(S, { phase: "ready", userId: r.body.userId, turns: r.body.availableTurns, gifts: r.body.gifts || [], greenPoints: r.body.greenPoints ?? S.greenPoints ?? 0 });
+  if (r.status === 200) Object.assign(S, { phase: "ready", userId: r.body.userId, turns: r.body.availableTurns, gifts: r.body.gifts || [], program: r.body.program || null });
   else if (r.status === 401 || r.status === 404) Object.assign(S, { phase: "nosession", turns: 0, gifts: [] });
   else if (S.phase !== "ready") S.phase = "error";
   render();
@@ -704,6 +707,10 @@ async function requestSpin() {
   } catch (_) { r = { status: 0 }; }
   if (r.status === 200 && r.body.gift) return r.body;
   if (r.status === 409) { S.turns = 0; throw new Error("Bạn đã hết lượt quay."); }
+  if (r.status === 403 && /^program_/.test(r.body.code || "")) {
+    S.program = { ...(S.program || {}), status: r.body.code === "program_ended" ? "ended" : "upcoming" };
+    throw new Error(programClosed() + ".");
+  }
   if (r.status === 401 || r.status === 404) { S.phase = "nosession"; throw new Error("Phiên đã hết hạn. Vui lòng mở lại Money Hunter từ My Green."); }
   // Mất mạng giữa chừng: server có thể đã trừ lượt — đối chiếu lại quà trước khi báo lỗi
   const known = new Set(S.gifts.map(g => g.giftId));
@@ -728,6 +735,7 @@ async function requestSpin() {
 
 async function spin() {
   if (S.spinning || S.phase !== "ready" || S.turns <= 0) return;
+  if (programClosed()) { $("result").close(); go(""); return toast(programClosed() + ". Xem thời gian tại mục Thể lệ."); }
   go("");
   $("result").close();
   S.spinning = true; S.seq++;
@@ -754,6 +762,7 @@ function render() {
   const turns = $("turns");
   if (S.phase === "loading") turns.textContent = "Đang tải lượt quay…";
   else if (S.phase === "error") turns.textContent = "Chưa kết nối được · chạm START để thử lại";
+  else if (programClosed()) turns.textContent = programClosed();
   else turns.replaceChildren("Bạn còn ", el("b", { textContent: pad(S.phase === "ready" ? left : 0) }), " lượt quay");
   const b = $("startBtn");
   b.disabled = S.phase === "loading" || S.spinning;
@@ -908,6 +917,7 @@ document.addEventListener("click", e => {
 ["info", "guide", "sheet"].forEach(id => $(id).addEventListener("cancel", e => { e.preventDefault(); go(""); }));
 $("startBtn").onclick = () => {
   if (S.phase === "error") { S.phase = "loading"; render(); return refresh(); }
+  if (S.phase === "ready" && programClosed()) return toast(programClosed() + ". Xem thời gian tại mục Thể lệ.");
   if (S.phase === "ready") return S.turns > 0 ? spin() : go("#doi-luot");
   go("#the-le");
 };

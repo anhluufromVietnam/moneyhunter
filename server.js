@@ -1,4 +1,13 @@
 require('./lib/env');
+// Production: kiểm tra cấu hình trước khi nạp store/router, để báo đủ mọi thứ còn thiếu trong một lần
+const { productionConfigProblems, isProd } = require('./lib/prod-config');
+if (require.main === module) {
+  const problems = productionConfigProblems();
+  if (problems.length) {
+    console.error('[config] refusing to start in production:\n  - ' + problems.join('\n  - '));
+    process.exit(1);
+  }
+}
 const { server } = require('./lib/router');
 const store = require('./lib/store');
 const { sign } = require('./lib/auth');
@@ -13,6 +22,7 @@ if (require.main === module) {
     process.exit(1);
   }
   server.listen(PORT, () => {
+    if (isProd()) { console.log(`Wheel Provider v2 (production) on port ${PORT}`); return; } // không in token ra log production
     const jwt = sign({ scope: 'admin', sub: 'admin' });
     console.log(`\nWheel Provider v2 on http://localhost:${PORT}`);
     console.log(`Demo page:      http://localhost:${PORT}/demo`);

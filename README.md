@@ -157,7 +157,7 @@ Playground gọi qua endpoint quản trị phía server (`/api/admin/playground/
 
 ### Admin setup Happy Hour
 
-Vào `/admin` → tab **Happy Hour**: tạo phiên (giờ, quota, điểm tối thiểu, costTurns), bật/tắt, sửa quota, nhập kho mã voucher. Tab **Vòng quay & kho vé** hiển thị 12 ô và tồn kho vé Concert; nạp mã vé thật bằng `npm run codes:import -- concert_ticket path/to/codes.txt`. Tab **Quà theo user** chọn user để xem và đánh dấu voucher đã dùng/huỷ.
+Vào `/admin` → tab **Happy Hour**: tạo phiên (giờ, quota, điểm tối thiểu, costTurns), bật/tắt, sửa quota, nhập kho mã voucher. Tab **Vòng quay & kho vé** hiển thị 12 ô và tồn kho vé Concert; nạp mã vé thật theo thành phố bằng `npm run codes:import -- concert_ticket:hn <file>` / `concert_ticket:hcm <file>`. Tab **Quà theo user** chọn user để xem và đánh dấu voucher đã dùng/huỷ.
 
 ### Breaking change
 
@@ -200,6 +200,8 @@ Retry y hệt (mạng chập, timeout, gọi lại):
 
 Quy tắc:
 
+- **Bắt buộc `request_id`** (hoặc header `Idempotency-Key`): thiếu → `400 request_id_required`, không cộng lượt. Mỗi giao dịch **luôn cộng đúng 1 lượt**, `amount` bị bỏ qua (trước đây request không có `request_id` cộng theo `amount` tuỳ ý).
+- Ngoài thời gian chương trình (05/12/2026 00:00 – 20/12/2026 23:59 giờ VN) → `403 program_not_started` / `403 program_ended`, không cộng lượt.
 - Có `request_id` / `donate_points` / `source: "loyalty-green"` ⇒ là giao dịch donate ⇒ **luôn cộng đúng 1 lượt**, kể cả khi client gửi `amount: 99`. `donate_points` lưu để đối soát và **bắt buộc ≥ 100** (mặc định, đổi bằng env `MIN_DONATE_POINTS`): dưới mức → `400 below_min_donate_points`, thiếu → `400 donate_points_required`, không cộng lượt, không ghi sổ.
 - Phạm vi duy nhất của `request_id`: theo từng đối tác (`partnerId + request_id`). Dùng lại `request_id` cho user/amount khác → `409 Idempotency-Key already used for another request`.
 - Vẫn nhận `Idempotency-Key` qua header (tương đương `request_id` trong body).
@@ -261,6 +263,11 @@ Sao chép `.env.example` → `.env` (`.env` đã được gitignore). **Không c
 | `PUBLIC_BASE_URL` | Deeplink prod | `https://moneyhunter.nexlogvn.tech` | Base URL công khai để dựng deeplink |
 | `PRIZE_CODE_MODE` | – | `generate` / `pool` | `pool` = phát mã thật đã import; `generate` = sinh mã (dev) |
 | `MIN_DONATE_POINTS` | – | `100` | Số Điểm Xanh tối thiểu của một giao dịch donate để được cộng 1 lượt |
+| `PROGRAM_START` / `PROGRAM_END` | – | `2026-12-05T00:00:00+07:00` / `2026-12-20T23:59:59+07:00` | Thời gian chương trình. Ngoài khung: không quay (`403`), trigger không cộng lượt (`403`). Luôn áp dụng ở production |
+| `PROGRAM_ENFORCE` | – | trống | Đặt `1` để áp dụng khung giờ khi chạy dev/test (mặc định dev không chặn, để thử game trước ngày mở) |
+| `HAPPY_HOUR_ENABLED` | – | trống (= tắt) | Happy Hour đã tắt hẳn: API danh sách/claim trả `410 happy_hour_disabled`. Đặt `1` mới bật lại |
+
+**Production (`NODE_ENV=production`) không khởi động** nếu thiếu hoặc còn giá trị mẫu (`change-me…`, `mygreen_api_key_test`…) ở: `DATABASE_URL`, `JWT_SECRET` (≥ 32 ký tự), `PARTNER_API_KEY` (≥ 24), `ADMIN_PASSWORD` (≥ 12), hoặc `PRIZE_CODE_MODE` khác `pool`. Log in rõ từng mục còn thiếu. Ở production không còn key/secret mặc định nằm trong source; `/token-demo` và `/demo` trả 404.
 | `MYGREEN_DONATE_URL` | Nên có | deeplink do My Green cấp | Nút **"Đóng góp ngay"** (hộp *Nhận thêm lượt quay*) mở thẳng màn **Dự án Quỹ cộng đồng** của My Green. Trống → dùng `MYGREEN_URL`, cũng trống → hiện lời nhắc |
 | `MYGREEN_URL` | – | deeplink trang chủ My Green | Nút **"Thực hiện giao dịch"** và dự phòng cho nút đóng góp |
 
@@ -271,7 +278,7 @@ Sao chép `.env.example` → `.env` (`.env` đã được gitignore). **Không c
 Trong giai đoạn chuyển đổi, các đường cũ vẫn chạy song song:
 
 - `GET /entry?userId=<id>&token=<JWT>` (JWT ký bằng `JWT_SECRET`) → vẫn set cookie + 302 → `/wheel`; gọi kiểu API (không phải trình duyệt) vẫn trả JSON `valid`.
-- `POST /v1/trigger` với `X-Client-Id/X-Api-Key` và `amount` tuỳ ý (không có `request_id`/`donate_points`) → vẫn cộng theo `amount` như cũ (vd luồng nút bấm My Green cũ). Chỉ **giao dịch donate** (có `request_id`/`donate_points`) mới bị ép về đúng 01 lượt.
+- **Đã bỏ (03/12/2026):** `POST /v1/trigger` không có `request_id` (luồng nút bấm My Green cũ, cộng theo `amount`) nay bị từ chối `400 request_id_required`. Header `X-Client-Id/X-Api-Key` vẫn dùng được để xác thực, nhưng request phải theo chuẩn donate (`request_id` + `donate_points ≥ 100`).
 - `/token-demo`, `/demo`, demo points: chỉ phục vụ demo/dev, **tắt hoặc khoá ở production**.
 
 Khi Loyalty Green đã chuyển hẳn sang trigger + deeplink, có thể lên kế hoạch tắt dần link JWT cũ (tiêu chí: không còn traffic `/entry?userId=&token=` trong log một chu kỳ đối soát).
@@ -327,7 +334,9 @@ npm run test:pg   # chỉ khi có Postgres test: docker compose up -d db trướ
 
 ## 11. Triển khai (tóm tắt)
 
-1. Đặt env production: `DATABASE_URL`, `JWT_SECRET`, `PARTNER_API_KEY`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`, `PUBLIC_BASE_URL`, `PRIZE_CODE_MODE=pool` (nếu phát mã thật).
+1. Đặt env production: `DATABASE_URL`, `JWT_SECRET` (**giá trị mới** để token cũ hết hiệu lực), `PARTNER_API_KEY`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`, `PUBLIC_BASE_URL`, `PRIZE_CODE_MODE=pool` (bắt buộc). Thiếu là server không khởi động.
+1b. `npm run migrate` (tới migration 010), rồi nạp mã vé thật theo thành phố: `npm run codes:import -- concert_ticket:hn ma-ha-noi.txt` (270 mã) và `npm run codes:import -- concert_ticket:hcm ma-hcm.txt` (130 mã).
+1c. Gửi SMS mã vé: admin → tab **Vòng quay & kho vé** → *Tải CSV chưa gửi SMS* (`GET /api/admin/winners.csv?sms_status=pending`), gửi xong dán `gift_id` để đánh dấu (`POST /api/admin/winners/sms {giftIds, status: sent|failed|pending}`).
 2. `npm run migrate` → chạy app bằng PM2 (`ecosystem.config.js`, cổng 8787) sau reverse proxy HTTPS (cookie Secure cần HTTPS).
 3. Bàn giao cho Loyalty Green: base URL + `PARTNER_API_KEY` (kênh bí mật), hướng dẫn §4. Kiểm tra `/healthz`, smoke trigger + deeplink + entry như Playground §3.3.
 

@@ -128,12 +128,13 @@ Production dùng PostgreSQL 16 cài trực tiếp trên server (từ 29/11/2026 
 | Biến | Mô tả |
 |---|---|
 | `DATABASE_URL` | `postgres://moneyhunter:<pass>@127.0.0.1:5432/moneyhunter` |
-| `PRIZE_CODE_MODE` | `pool`: mã thật đã nhập (dùng cho go-live); `generate`: tự sinh (mặc định) |
+| `PRIZE_CODE_MODE` | `pool`: mã thật đã nhập — **bắt buộc ở production** (thiếu là server không khởi động); `generate`: tự sinh, chỉ dùng dev |
 
 ```bash
 npm ci --omit=dev
 npm run migrate                                   # trước khi restart (001_init, 002_demo_points, 003_loyalty_green, 004_gameplay)
-npm run codes:import -- voucher_50k ma-green-sm.txt   # mỗi dòng một mã
+npm run codes:import -- concert_ticket:hn ma-ha-noi.txt    # 270 mã vé Hà Nội, mỗi dòng một mã
+npm run codes:import -- concert_ticket:hcm ma-hcm.txt      # 130 mã vé TP.HCM
 npm run reconcile                                 # đối soát, lệch thì exit 1
 pm2 restart moneyhunter
 ```

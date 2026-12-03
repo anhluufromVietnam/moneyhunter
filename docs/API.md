@@ -29,6 +29,8 @@ curl -s $BASE/v1/trigger -H "Authorization: Bearer $PARTNER_API_KEY" -H "Content
 # Retry cùng request_id -> cùng kết quả, "idempotent":true, KHÔNG cộng thêm
 # 401 thiếu/sai partner key · 400 userId required · 409 request_id đã dùng cho request khác
 ```
+- **Bắt buộc `request_id`** (hoặc header `Idempotency-Key`): thiếu → `400 {"code":"request_id_required"}`. `amount` bị bỏ qua, mỗi giao dịch luôn +1 lượt.
+- Ngoài 05/12/2026 00:00 – 20/12/2026 23:59 giờ VN → `403 program_not_started` / `program_ended`, không cộng lượt.
 - Giao dịch donate (có `request_id`/`donate_points`/`source: loyalty-green`) **luôn +1 lượt** bất kể `amount`/`donate_points`, với điều kiện `donate_points` **≥ 100** (env `MIN_DONATE_POINTS`).
 - Dưới mức tối thiểu: `400 {"error":"donate_points must be at least 100","code":"below_min_donate_points","min_donate_points":100}`; thiếu `donate_points`: `400 code: donate_points_required`. Không cộng lượt, không ghi sổ (gửi lại cùng `request_id` sau khi sửa vẫn được).
 - `request_id` (hoặc header `Idempotency-Key`) duy nhất theo đối tác; lưu vĩnh viễn trong sổ `turn_ledger` kèm `donate_points`.
@@ -109,7 +111,17 @@ Giữ nguyên hành vi cũ: `/v1/demo/points`, `/v1/demo/contribute` theo cookie
 | `GET /api/admin/users/:userId/gifts` | admin | Quà của từng user (vé + Happy Hour + lời chúc) |
 | `PATCH /api/admin/gifts/:claimId` | admin | `{status:"used"|"revoked"|"granted"}` cho voucher Happy Hour |
 
-Quà của tôi dùng chung `GET /v1/gifts`: user chỉ thấy quà của chính mình (user gắn với cookie phiên). Admin setup Happy Hour tại `/admin` tab **Happy Hour**; kho vé Concert nạp bằng `npm run codes:import -- concert_ticket <file>`.
+Quà của tôi dùng chung `GET /v1/gifts`: user chỉ thấy quà của chính mình (user gắn với cookie phiên). Admin setup Happy Hour tại `/admin` tab **Happy Hour**; kho vé Concert nạp theo thành phố: `npm run codes:import -- concert_ticket:hn <file>` / `concert_ticket:hcm <file>`.
+
+**Thay đổi 03/12/2026 (gap report):**
+- Phiên khách xác định bằng JWT phiên đã ký (cookie `mh_session`, `scope: user`, có `userId`); cookie `mh_uid` không còn được tin để xác định người dùng.
+- `GET /entry?userId=&token=` (luồng JWT cũ): token phải có `userId` trùng, hoặc là JWT admin; server cấp phiên riêng cho user (không dùng thẳng JWT gửi lên). JSON trả về không còn `payload` và mã vé (`code: null`).
+- `POST /v1/spin`: khách quay bằng phiên của chính mình. Admin quay hộ (JWT admin + `userId`) chỉ dùng được ngoài production. Ngoài thời gian chương trình → `403 program_not_started` / `program_ended`.
+- `GET /v1/session`: không còn `greenPoints`; thêm `program: {status: upcoming|active|ended, start, end}`.
+- `GET /v1/wheel` (người chơi): chỉ còn `slots[{position, kind, label}]`; `ticketStock`, `ticketRules`, trọng số chỉ trả cho admin.
+- Happy Hour tắt hẳn: `GET /v1/happy-hours` và claim trả `410 {"code":"happy_hour_disabled"}` (bật lại bằng `HAPPY_HOUR_ENABLED=1`).
+- Admin: `GET /api/admin/winners.csv[?sms_status=pending|sent|failed]` (CSV UTF-8 cho bên gửi SMS: gift_id, user_id, thành phố, mã vé, thời điểm trúng, hạn đổi vé, trạng thái SMS) và `POST /api/admin/winners/sms {giftIds, status}`.
+- Quà vé có `city` (`hn`/`hcm`) và hạn đổi theo thành phố: TP.HCM 19/12/2026 00:00, Hà Nội 01/01/2027 00:00 (giờ VN).
 
 ## Mã lỗi chung
 Xem bảng mã lỗi trong `README.md` §7. DB mất kết nối (Postgres) → `503`; lỗi token deeplink luôn gộp thành `invalid or expired token`.

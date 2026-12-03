@@ -152,6 +152,7 @@ a{color:var(--g);font-weight:700}
     </section>
     <section class="panel" data-pane="happy" hidden>
       <h2>Happy Hour — phiên săn voucher</h2>
+      <p class="err"><b>Đã tắt hẳn (chốt 03/12/2026).</b> Trang game không còn Happy Hour; API danh sách/claim trả 410 trừ khi đặt env <code>HAPPY_HOUR_ENABLED=1</code>. Các phiên mặc định đã bị tắt (migration 010).</p>
       <p style="color:var(--mut)">Phiên áp dụng mỗi ngày theo giờ Việt Nam. Claim sẽ kiểm tra đúng cửa sổ giờ, đủ Điểm Xanh tích lũy và đủ lượt quay để trừ <b>costTurns</b>; tối đa 1 lần/user/phiên/ngày và không vượt quota/ngày.</p>
       <div id="hhList"></div>
       <h3>Tạo phiên mới</h3>
@@ -184,7 +185,13 @@ a{color:var(--g);font-weight:700}
       <p style="color:var(--mut)">Vòng quay 8 ô: 2 ô vé (TP.HCM 130 cặp, Hà Nội 270 cặp) + 6 ô lời chúc. Mã vé chỉ hiện ở trang admin; khách nhận mã qua SMS.</p>
       <div id="wheelInfo"></div>
       <div id="wheelSlots"></div>
-      <p style="color:var(--mut)">Kho vé Concert dùng lại bảng <code>prizes/prize_codes</code> hiện có: nạp mã vé bằng <code>npm run codes:import -- concert_ticket path/to/codes.txt</code>. Luật phát vé (cột trong bảng <code>prizes</code>, đổi bằng SQL): mỗi lượt <b>1%</b> trúng (<code>win_rate</code>), tối đa <b>50 cặp/ngày</b> giờ VN (<code>daily_limit</code>), mỗi khách <b>1 lần</b> (<code>max_per_user</code>). Kho từng thành phố nằm ở cột <code>stock_total</code>/<code>stock_used</code> của bảng <code>wheel_slots</code>; khi trúng, thành phố được chọn theo số vé còn lại. Không trúng / hết quota / hết kho / hết mã thì kim dừng ở ô lời chúc. Trọng số ô chỉ dùng để chọn ô trong cùng loại.</p>
+      <h3>Người trúng vé · gửi SMS mã vé</h3>
+      <p style="color:var(--mut)">Money Hunter không tự gửi SMS. Tải danh sách người trúng (mã vé, thành phố, hạn đổi vé) cho bên gửi SMS; gửi xong dán các <code>gift_id</code> để đánh dấu.</p>
+      <div class="tools"><a href="/api/admin/winners.csv?sms_status=pending"><button type="button" class="main">Tải CSV chưa gửi SMS</button></a><a href="/api/admin/winners.csv"><button type="button">Tải CSV tất cả</button></a></div>
+      <label>gift_id, mỗi dòng 1 mã (hoặc cách nhau bằng dấu phẩy)<textarea id="smsIds" rows="3" placeholder="gift_abc123&#10;gift_def456"></textarea></label>
+      <div class="tools"><button class="main" id="smsSent">Đánh dấu đã gửi</button><button id="smsFailed">Đánh dấu gửi lỗi</button><button id="smsPending">Đưa về chưa gửi</button></div>
+      <pre id="smsOut">Chưa thao tác.</pre>
+      <p style="color:var(--mut)">Kho vé Concert dùng lại bảng <code>prizes/prize_codes</code> hiện có: mã vé tách 2 bộ theo thành phố, nạp bằng <code>npm run codes:import -- concert_ticket:hn ma-ha-noi.txt</code> và <code>npm run codes:import -- concert_ticket:hcm ma-hcm.txt</code>; thành phố hết mã thì không ra vé thành phố đó. Luật phát vé (cột trong bảng <code>prizes</code>, đổi bằng SQL): mỗi lượt <b>1%</b> trúng (<code>win_rate</code>), tối đa <b>50 cặp/ngày</b> giờ VN (<code>daily_limit</code>), mỗi khách <b>1 lần</b> (<code>max_per_user</code>). Kho từng thành phố nằm ở cột <code>stock_total</code>/<code>stock_used</code> của bảng <code>wheel_slots</code>; khi trúng, thành phố được chọn theo số vé còn lại. Không trúng / hết quota / hết kho / hết mã thì kim dừng ở ô lời chúc. Trọng số ô chỉ dùng để chọn ô trong cùng loại.</p>
     </section>
 
     <section class="panel" data-pane="usergifts" hidden>
@@ -385,6 +392,13 @@ async function loadWheelAdmin(){
     $("wheelSlots").replaceChildren(...w.slots.map(s=>el("div",{className:"item"},el("div",{},el("b",{textContent:`Ô ${s.position}: ${s.kind==="ticket"?"VÉ":"LỜI CHÚC"}`}),el("small",{textContent:s.label})),el("span",{className:"tag",textContent:s.kind==="ticket"&&s.stockTotal!=null?`kho ${num(s.stockTotal-s.stockUsed)}/${num(s.stockTotal)} cặp`:"weight "+s.weight}))));
   }catch(e){$("wheelInfo").replaceChildren(el("p",{className:"err",textContent:e.message}))}
 }
+async function setSms(status){
+  const ids=$("smsIds").value.split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean);
+  if(!ids.length) return toast("Dán ít nhất 1 gift_id.");
+  try{ const r=await api("/api/admin/winners/sms",{method:"POST",body:JSON.stringify({giftIds:ids,status})}); $("smsOut").textContent=`Đã cập nhật ${r.updated}/${ids.length} vé → ${status}`+(r.updated<ids.length?" (gift_id không khớp vé nào đã bị bỏ qua)":""); }
+  catch(e){ $("smsOut").textContent=e.message; }
+}
+$("smsSent").onclick=()=>setSms("sent"); $("smsFailed").onclick=()=>setSms("failed"); $("smsPending").onclick=()=>setSms("pending");
 async function loadUserGiftsAdmin(){
   const uid=$("giftUser").value.trim()||"USR_001";
   try{

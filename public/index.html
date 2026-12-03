@@ -123,7 +123,7 @@ async function boot(){
 }
 async function doTrigger(){
  USER=$('tUser').value.trim()||'USR_001';
- const r=await api('/v1/trigger',{method:'POST',headers:{'Content-Type':'application/json','X-Client-Id':'mygreen','X-Api-Key':'mygreen_api_key_test'},body:JSON.stringify({userId:USER,amount:+$('tAmt').value||1,source:$('tSrc').value})});
+ const r=await api('/v1/trigger',{method:'POST',headers:{'Content-Type':'application/json','X-Client-Id':'mygreen','X-Api-Key':'mygreen_api_key_test'},body:JSON.stringify({userId:USER,source:$('tSrc').value,donate_points:100,request_id:'demo-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)})}); // trigger bắt buộc request_id, luôn +1 lượt
  $('triggerOut').textContent=JSON.stringify(r.j,null,2); log(`POST /v1/trigger → ${r.status} ${JSON.stringify(r.j)}`);
  if(r.j.availableTurns!==undefined){TURNS=r.j.availableTurns;$('turns').textContent=TURNS;$('uidLabel2').textContent=USER}
  toast('Đã +'+(r.j.added||0)+' lượt cho '+USER);

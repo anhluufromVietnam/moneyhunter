@@ -51,10 +51,13 @@ async function call(method, path, body, headers) {
   const logoutSetCookie = logoutRes.headers.getSetCookie ? logoutRes.headers.getSetCookie().join(' ') : (logoutRes.headers.get('set-cookie') || '');
   ok('logout clears cookie', logoutRes.status === 200 && logoutSetCookie.includes('Max-Age=0'));
 
-  r = await call('POST', '/v1/trigger', { userId: 'NEW_USER', amount: 2, source: 'btn' }, PH);
-  ok('trigger creates user +2', r.status === 200 && r.j.availableTurns === 2);
+  // A1: trigger bắt buộc request_id, luôn +1 lượt (không còn cộng theo amount)
+  r = await call('POST', '/v1/trigger', { userId: 'NEW_USER', amount: 1000, source: 'btn' }, PH);
+  ok('trigger without request_id rejected (no amount-based credit)', r.status === 400 && r.j.code === 'request_id_required');
+  r = await call('POST', '/v1/trigger', { userId: 'NEW_USER', amount: 1000, donate_points: 100, request_id: 'new-user-1' }, PH);
+  ok('trigger creates user, amount ignored -> exactly +1', r.status === 200 && r.j.added === 1 && r.j.availableTurns === 1);
 
-  r = await call('POST', '/v1/trigger', { userId: 'USR_001', amount: 1 }, PH);
+  r = await call('POST', '/v1/trigger', { userId: 'USR_001', donate_points: 100, request_id: 'usr001-1' }, PH);
   ok('trigger +1 existing', r.status === 200 && r.j.availableTurns >= 1);
 
   r = await call('POST', '/v1/trigger', { userId: 'USR_001', amount: 1 });
@@ -129,7 +132,7 @@ async function call(method, path, body, headers) {
   r = await call('POST', '/v1/trigger', { userId: 'MIN_001', source: 'loyalty-green', donate_points: '150', request_id: 'min-150' }, BH);
   ok('donate_points as numeric string "150" accepted', r.status === 200 && r.j.availableTurns === 2);
   r = await call('POST', '/v1/trigger', { userId: 'MIN_002', amount: 2 }, PH);
-  ok('legacy X-Client-Id trigger without donate fields unchanged (amount)', r.status === 200 && r.j.added === 2);
+  ok('legacy trigger without request_id/donate_points rejected', r.status === 400 && r.j.code === 'request_id_required');
   process.env.MIN_DONATE_POINTS = '200';
   r = await call('POST', '/v1/trigger', { userId: 'MIN_001', source: 'loyalty-green', donate_points: 150, request_id: 'min-150-b' }, BH);
   delete process.env.MIN_DONATE_POINTS;
@@ -234,9 +237,17 @@ async function call(method, path, body, headers) {
     ok('admin still sees the ticket code', adminView.status === 200 && adminView.j.gifts.length === 1 && /^MG-SNN-/.test(adminView.j.gifts[0].code));
   }
   ok('ticket gift label names the concert city of its slot', spinResults.filter(g => g.prizeId === 'concert_ticket').every(g => (g.slotPosition === 0 && /Hồ Chí Minh/.test(g.label)) || (g.slotPosition === 4 && /Hà Nội/.test(g.label))));
+  // Happy Hour tắt hẳn (chốt 03/12): mặc định API trả 410; các test dưới bật lại bằng env để giữ logic được kiểm tra
+  r = await call('GET', '/v1/happy-hours', null, { Cookie: gamerCookies });
+  ok('happy hour disabled by default: list 410', r.status === 410 && r.j.code === 'happy_hour_disabled');
+  r = await call('POST', '/v1/happy-hours/hh_morning/claim', {}, { Cookie: gamerCookies });
+  ok('happy hour disabled by default: claim 410', r.status === 410 && r.j.code === 'happy_hour_disabled');
+  process.env.HAPPY_HOUR_ENABLED = '1';
   r = await call('GET', '/v1/happy-hours', null, { Cookie: gamerCookies });
   ok('happy hours seeded: morning 10-11/100/1, afternoon 15-16/200/2', r.status === 200 && r.j.sessions.some(x => x.sessionId === 'hh_morning' && x.startTime === '10:00' && x.endTime === '11:00' && x.quota === 50 && x.minGreenPoints === 100 && x.costTurns === 1) && r.j.sessions.some(x => x.sessionId === 'hh_afternoon' && x.startTime === '15:00' && x.endTime === '16:00' && x.minGreenPoints === 200 && x.costTurns === 2));
-  ok('green points = sum trigger donate_points', r.status === 200 && r.j.greenPoints === 2500);
+  ok('player APIs no longer expose greenPoints (C3)', r.status === 200 && r.j.greenPoints === undefined);
+  r = await call('GET', '/v1/users/GAMER_001', null, AH);
+  ok('green points = sum trigger donate_points (admin view)', r.status === 200 && r.j.greenPoints === 2500);
   // Phiên luôn mở để test các nhánh claim
   const hhParts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', hourCycle: 'h23', hour: '2-digit' }).formatToParts(new Date());
   const hh = Number(hhParts.find(x => x.type === 'hour')?.value || 0);
@@ -267,7 +278,7 @@ async function call(method, path, body, headers) {
   const poorEntry = await fetch(`http://127.0.0.1:${port}/entry?userId=GAMER_POOR&token=${jwt}`, { headers: { 'Accept': 'text/html' }, redirect: 'manual' });
   const poorCookies = (poorEntry.headers.getSetCookie ? poorEntry.headers.getSetCookie() : []).map(c => c.split(';')[0]).join('; ');
   r = await call('POST', '/v1/happy-hours/hh_morning/claim', {}, { Cookie: poorCookies });
-  ok('happy hour without points/turns rejected', [403, 409].includes(r.status) && ['not_enough_points','not_enough_turns','not_open','ended'].includes(r.j.code));
+  ok('happy hour without points/turns rejected', [403, 409].includes(r.status) && ['not_enough_points','not_enough_turns','not_open','ended','session_disabled'].includes(r.j.code));
   r = await call('GET', '/api/admin/users/GAMER_001/gifts', null, { Cookie: adminCookie });
   // 23h giờ VN không tạo được phiên test 1 tiếng (vắt qua nửa đêm) nên không có voucher để đòi
   ok('admin user gifts shows happy hour claim', r.status === 200 && (!openSession || (r.j.happyHour || []).some(x => x.sessionId === 'hh_test_open')));
@@ -277,6 +288,94 @@ async function call(method, path, body, headers) {
     ok('admin marks happy hour voucher used', r.status === 200 && r.j.status === 'used');
   }
 
+
+  // ── Gap report (03/12): bảo mật + luật chương trình ──
+  {
+    const books = require('../lib/books');
+    const cookiesOf = (resp) => (resp.headers.getSetCookie ? resp.headers.getSetCookie() : []).map(c => c.split(';')[0]).join('; ');
+    const enter = async (userId, token = jwt) => cookiesOf(await fetch(`http://127.0.0.1:${port}/entry?userId=${userId}&token=${token}`, { headers: { Accept: 'text/html' }, redirect: 'manual' }));
+    const sessionPayload = (cookieStr) => { const t = decodeURIComponent((cookieStr.match(/mh_session=([^;]+)/) || [])[1] || ''); return JSON.parse(Buffer.from(t.split('.')[1] || '', 'base64url').toString() || '{}'); };
+
+    // G1 + A18: /token-demo và /demo tắt ở production
+    process.env.NODE_ENV = 'production';
+    const td = await fetch(`http://127.0.0.1:${port}/token-demo`); const dm = await fetch(`http://127.0.0.1:${port}/demo`);
+    // C5: production không cho admin quay hộ khi không có phiên khách
+    books.triggerAddTurn('SEC_ADMINSPIN', 1, 'test');
+    const adminSpin = await call('POST', '/v1/spin', { userId: 'SEC_ADMINSPIN' }, AH);
+    delete process.env.NODE_ENV;
+    ok('G1: /token-demo returns 404 in production', td.status === 404);
+    ok('A18: /demo returns 404 in production', dm.status === 404);
+    ok('C5: admin JWT cannot spin on behalf of a user in production', adminSpin.status === 401);
+    ok('dev: /token-demo still works for local demo page', (await fetch(`http://127.0.0.1:${port}/token-demo`)).status === 200);
+
+    // G3: cookie mh_uid không ký -> đổi nó không xem được người khác
+    const ca = await enter('SEC_A'); const cb = await enter('SEC_B');
+    books.triggerAddTurn('SEC_B', 7, 'test');
+    const forged = ca.replace(/mh_uid=[^;]+/, 'mh_uid=SEC_B');
+    const sForged = await call('GET', '/v1/session', null, { Cookie: forged });
+    ok('G3: forged mh_uid cookie still resolves to the signed session user', sForged.status === 200 && sForged.j.userId === 'SEC_A');
+    const onlyUid = await call('GET', '/v1/session', null, { Cookie: 'mh_uid=SEC_B' });
+    ok('G3: mh_uid alone (no signed session) is rejected', onlyUid.status === 401);
+    const giftsForged = await call('GET', '/v1/gifts', null, { Cookie: forged });
+    ok('G3: /v1/gifts follows the signed session, not mh_uid', giftsForged.status === 200 && giftsForged.j.userId === 'SEC_A');
+    // A5: phiên được tạo riêng cho user, không dùng thẳng JWT admin; JWT của user khác bị từ chối
+    const pa = sessionPayload(ca);
+    ok('A5: legacy entry issues a user-scoped session (not the admin JWT)', pa.scope === 'user' && pa.userId === 'SEC_A');
+    const wrongTok = sign({ scope: 'user', userId: 'SOMEONE_ELSE' });
+    const wrong = await fetch(`http://127.0.0.1:${port}/entry?userId=SEC_A&token=${wrongTok}`, { headers: { Accept: 'application/json' } });
+    ok('A5: a JWT for another user cannot open this user\'s session', wrong.status === 401);
+    // A7: người chơi không thấy luật/kho vé
+    const wPlayer = await call('GET', '/v1/wheel', null, { Cookie: ca });
+    const wAdmin = await call('GET', '/v1/wheel', null, AH);
+    ok('A7: player /v1/wheel has slots only (no ticketRules/ticketStock)', wPlayer.status === 200 && wPlayer.j.slots.length === 8 && !('ticketRules' in wPlayer.j) && !('ticketStock' in wPlayer.j) && !('weight' in wPlayer.j.slots[0]));
+    ok('A7: admin still sees ticket rules and stock', wAdmin.status === 200 && !!wAdmin.j.ticketRules && !!wAdmin.j.ticketStock);
+
+    // L7: /entry dạng JSON không lộ mã vé
+    const entryJson = await call('GET', `/entry?userId=CODE_001&token=${jwt}`, null, { Accept: 'application/json' });
+    ok('L7: /entry JSON hides ticket codes', entryJson.status === 200 && entryJson.j.gifts.length === 1 && entryJson.j.gifts[0].code === null && !('payload' in entryJson.j));
+
+    // Hạn vé + thành phố theo ô
+    const adminCode = await call('GET', '/v1/users/CODE_001', null, AH);
+    const g0 = adminCode.j.gifts[0];
+    const expected = { hcm: '2026-12-18T17:00:00.000Z', hn: '2026-12-31T17:00:00.000Z' };
+    ok('ticket gift has city and city expiry (HCM 19/12, HN 01/01/2027 VN time)', !!g0.city && g0.expiresAt === expected[g0.city]);
+
+    // Khung giờ chương trình 05–20/12
+    process.env.PROGRAM_ENFORCE = '1'; process.env.PROGRAM_START = '2099-01-01T00:00:00+07:00'; process.env.PROGRAM_END = '2099-01-31T23:59:59+07:00';
+    const early = await call('POST', '/v1/spin', {}, { Cookie: cb });
+    const earlyTrig = await call('POST', '/v1/trigger', { userId: 'SEC_B', donate_points: 100, request_id: 'sec-early' }, BH);
+    const earlySess = await call('GET', '/v1/session', null, { Cookie: cb });
+    process.env.PROGRAM_START = '2000-01-01T00:00:00+07:00'; process.env.PROGRAM_END = '2000-01-02T00:00:00+07:00';
+    const late = await call('POST', '/v1/spin', {}, { Cookie: cb });
+    const lateTrig = await call('POST', '/v1/trigger', { userId: 'SEC_B', donate_points: 100, request_id: 'sec-late' }, BH);
+    process.env.PROGRAM_END = '2099-01-01T00:00:00+07:00';
+    const inside = await call('POST', '/v1/spin', {}, { Cookie: cb });
+    delete process.env.PROGRAM_ENFORCE; delete process.env.PROGRAM_START; delete process.env.PROGRAM_END;
+    ok('before program start: spin 403 program_not_started', early.status === 403 && early.j.code === 'program_not_started');
+    ok('before program start: trigger adds no turn (403)', earlyTrig.status === 403 && earlyTrig.j.code === 'program_not_started');
+    ok('session exposes program status upcoming', earlySess.j.program && earlySess.j.program.status === 'upcoming');
+    ok('after program end: spin and trigger 403 program_ended', late.status === 403 && late.j.code === 'program_ended' && lateTrig.status === 403);
+    ok('inside program window: spin works', inside.status === 200);
+    ok('default program window is 05/12/2026 00:00 – 20/12/2026 23:59 VN', earlySess.j.program && (await call('GET', '/v1/session', null, { Cookie: cb })).j.program.start === '2026-12-04T17:00:00.000Z');
+
+    // CSV người trúng + đánh dấu SMS
+    process.env.TICKET_WIN_RATE = '1'; process.env.TICKET_DAILY_LIMIT = '100000';
+    books.triggerAddTurn('=EVIL', 1, 'test'); books.spin('=EVIL');
+    delete process.env.TICKET_WIN_RATE; delete process.env.TICKET_DAILY_LIMIT;
+    const csvRes = await fetch(`http://127.0.0.1:${port}/api/admin/winners.csv`, { headers: AH });
+    const csvBytes = Buffer.from(await csvRes.arrayBuffer());
+    const csv = csvBytes.toString('utf8');
+    ok('winners CSV: admin only, CSV with BOM + header + codes', csvRes.status === 200 && /text\/csv/.test(csvRes.headers.get('content-type')) && csvBytes[0] === 0xEF && csvBytes[1] === 0xBB && csvBytes[2] === 0xBF && csv.includes('"gift_id","user_id","thanh_pho","ma_ve"') && csv.includes('"CODE_001"') && /MG-SNN-/.test(csv));
+    ok('winners CSV: cells starting with = are neutralised for Excel', csv.includes(`"'=EVIL"`) && !csv.includes('"=EVIL"'));
+    ok('winners CSV requires admin', (await fetch(`http://127.0.0.1:${port}/api/admin/winners.csv`)).status === 401);
+    const codeGift = (await call('GET', '/v1/users/CODE_001', null, AH)).j.gifts[0].giftId;
+    const mark = await call('POST', '/api/admin/winners/sms', { giftIds: [codeGift, 'gift_unknown'], status: 'sent' }, AH);
+    ok('mark SMS sent updates only real ticket gifts', mark.status === 200 && mark.j.updated === 1);
+    const pendingCsv = await (await fetch(`http://127.0.0.1:${port}/api/admin/winners.csv?sms_status=pending`, { headers: AH })).text();
+    ok('pending CSV excludes gifts already marked sent', !pendingCsv.includes(codeGift) && pendingCsv.includes("'=EVIL"));
+    ok('bad SMS status rejected', (await call('POST', '/api/admin/winners/sms', { giftIds: [codeGift], status: 'done' }, AH)).status === 400);
+  }
+  delete process.env.HAPPY_HOUR_ENABLED;
   delete process.env.ADMIN_PASSWORD;
 
   console.log(`\n${pass}/${count} passed`);
