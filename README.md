@@ -42,7 +42,7 @@ sequenceDiagram
 
 ### Nguyên tắc bắt buộc (theo spec 27/11/2026)
 
-1. Mỗi giao dịch donate thành công chỉ cộng **đúng 01 lượt**, không phụ thuộc `donate_points` (500 điểm hay 5.000 điểm vẫn là 1 lượt).
+1. Mỗi giao dịch donate thành công chỉ cộng **đúng 01 lượt**, không phụ thuộc `donate_points` (500 điểm hay 5.000 điểm vẫn là 1 lượt). Giao dịch phải có `donate_points` **≥ 100** (`MIN_DONATE_POINTS`); thiếu hoặc dưới mức này bị từ chối 400 và không cộng lượt — Money Hunter tự chặn, không chỉ dựa vào phía Loyalty Green.
 2. Trigger và cấp deeplink là **hai API độc lập**.
 3. `request_id` là khoá idempotency: retry cùng `request_id` trả kết quả cũ (`idempotent: true`), **không cộng lại**.
 4. Token deeplink: ngẫu nhiên mật mã, **chỉ lưu hash**, hạn **300 giây**, **dùng 1 lần**, gắn đúng `account_id`.
@@ -200,7 +200,7 @@ Retry y hệt (mạng chập, timeout, gọi lại):
 
 Quy tắc:
 
-- Có `request_id` / `donate_points` / `source: "loyalty-green"` ⇒ là giao dịch donate ⇒ **luôn cộng đúng 1 lượt**, kể cả khi client gửi `amount: 99`. `donate_points` chỉ lưu để đối soát.
+- Có `request_id` / `donate_points` / `source: "loyalty-green"` ⇒ là giao dịch donate ⇒ **luôn cộng đúng 1 lượt**, kể cả khi client gửi `amount: 99`. `donate_points` lưu để đối soát và **bắt buộc ≥ 100** (mặc định, đổi bằng env `MIN_DONATE_POINTS`): dưới mức → `400 below_min_donate_points`, thiếu → `400 donate_points_required`, không cộng lượt, không ghi sổ.
 - Phạm vi duy nhất của `request_id`: theo từng đối tác (`partnerId + request_id`). Dùng lại `request_id` cho user/amount khác → `409 Idempotency-Key already used for another request`.
 - Vẫn nhận `Idempotency-Key` qua header (tương đương `request_id` trong body).
 - User chưa tồn tại → tự tạo. Thiếu `userId` → `400 userId required`.
@@ -260,6 +260,7 @@ Sao chép `.env.example` → `.env` (`.env` đã được gitignore). **Không c
 | `ADMIN_SESSION_SECRET` | – | dùng `JWT_SECRET` | Khoá ký cookie phiên admin (nên đặt riêng ở production) |
 | `PUBLIC_BASE_URL` | Deeplink prod | `https://moneyhunter.nexlogvn.tech` | Base URL công khai để dựng deeplink |
 | `PRIZE_CODE_MODE` | – | `generate` / `pool` | `pool` = phát mã thật đã import; `generate` = sinh mã (dev) |
+| `MIN_DONATE_POINTS` | – | `100` | Số Điểm Xanh tối thiểu của một giao dịch donate để được cộng 1 lượt |
 | `MYGREEN_DONATE_URL` | Nên có | deeplink do My Green cấp | Nút **"Đóng góp ngay"** (hộp *Nhận thêm lượt quay*) mở thẳng màn **Dự án Quỹ cộng đồng** của My Green. Trống → dùng `MYGREEN_URL`, cũng trống → hiện lời nhắc |
 | `MYGREEN_URL` | – | deeplink trang chủ My Green | Nút **"Thực hiện giao dịch"** và dự phòng cho nút đóng góp |
 
@@ -283,7 +284,9 @@ Khi Loyalty Green đã chuyển hẳn sang trigger + deeplink, có thể lên k�
 |---|---|---|---|
 | 400 | `userId required` / `account_id required` | Thiếu mã người dùng | Kiểm tra payload, không retry mù |
 | 400 | `amount must be positive integer` | `amount` sai (luồng cũ) | Sửa request |
-| 400 | `donate_points must be non-negative integer` | `donate_points` âm/không phải số | Sửa request |
+| 400 | `donate_points must be non-negative integer` (`code: invalid_donate_points`) | `donate_points` âm/không phải số | Sửa request |
+| 400 | `donate_points must be at least 100` (`code: below_min_donate_points`, kèm `min_donate_points`) | Giao dịch donate dưới mức tối thiểu | Không cộng lượt; chỉ gọi trigger khi khách đóng góp đủ 100 Điểm Xanh |
+| 400 | `donate_points required for donate transaction` (`code: donate_points_required`) | Giao dịch donate thiếu `donate_points` | Gửi kèm số điểm đã đóng góp |
 | 401 | `missing partner credentials...` / `bad apiKey` | Thiếu/sai Partner API Key | Kiểm tra `PARTNER_API_KEY` hai phía |
 | 401 | `invalid or expired token` | Deeplink token sai/đã dùng/hết hạn/thu hồi (gộp chung, cố ý không chi tiết) | Xin deeplink mới rồi mở lại |
 | 401 | `missing userId or token` / `expired` / `bad signature` | Luồng entry JWT cũ | Tạo lại link/token |

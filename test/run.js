@@ -113,6 +113,27 @@ async function call(method, path, body, headers) {
   ok('LG amount=99 in donate flow still credits 1', r.status === 200 && r.j.added === 1 && r.j.availableTurns === 2);
   r = await call('POST', '/v1/trigger', { userId: 'LG_001', source: 'loyalty-green', donate_points: 500, request_id: 'donate-20261127-000001' }, BH);
   ok('LG idempotent snapshot does not drift after later credit', r.status === 200 && r.j.availableTurns === 1 && r.j.idempotent === true);
+  // Tối thiểu 100 Điểm Xanh mới được 1 lượt (Money Hunter tự chặn, không chỉ dựa vào đối tác)
+  r = await call('POST', '/v1/trigger', { userId: 'MIN_001', source: 'loyalty-green', donate_points: 99, request_id: 'min-99' }, BH);
+  ok('donate 99 points rejected: 400 below_min_donate_points', r.status === 400 && r.j.code === 'below_min_donate_points' && r.j.min_donate_points === 100);
+  r = await call('POST', '/v1/trigger', { userId: 'MIN_001', source: 'loyalty-green', request_id: 'min-missing' }, BH);
+  ok('donate without donate_points rejected', r.status === 400 && r.j.code === 'donate_points_required');
+  r = await call('POST', '/v1/trigger', { userId: 'MIN_001', source: 'loyalty-green', donate_points: 'abc', request_id: 'min-abc' }, BH);
+  ok('donate_points not a number rejected', r.status === 400 && r.j.code === 'invalid_donate_points');
+  r = await call('GET', '/v1/users/MIN_001', null, AH);
+  ok('rejected donates add no turn and create no user', r.status === 404);
+  r = await call('POST', '/v1/trigger', { userId: 'MIN_001', source: 'loyalty-green', donate_points: 99, request_id: 'min-99' }, BH);
+  ok('same request_id below min still rejected (not cached as success)', r.status === 400);
+  r = await call('POST', '/v1/trigger', { userId: 'MIN_001', source: 'loyalty-green', donate_points: 100, request_id: 'min-100' }, BH);
+  ok('donate exactly 100 points credits 1 turn', r.status === 200 && r.j.added === 1 && r.j.availableTurns === 1);
+  r = await call('POST', '/v1/trigger', { userId: 'MIN_001', source: 'loyalty-green', donate_points: '150', request_id: 'min-150' }, BH);
+  ok('donate_points as numeric string "150" accepted', r.status === 200 && r.j.availableTurns === 2);
+  r = await call('POST', '/v1/trigger', { userId: 'MIN_002', amount: 2 }, PH);
+  ok('legacy X-Client-Id trigger without donate fields unchanged (amount)', r.status === 200 && r.j.added === 2);
+  process.env.MIN_DONATE_POINTS = '200';
+  r = await call('POST', '/v1/trigger', { userId: 'MIN_001', source: 'loyalty-green', donate_points: 150, request_id: 'min-150-b' }, BH);
+  delete process.env.MIN_DONATE_POINTS;
+  ok('MIN_DONATE_POINTS env changes the threshold', r.status === 400 && r.j.min_donate_points === 200);
   r = await call('GET', '/v1/users/LG_001', null, AH);
   ok('LG persisted user turns =2 in DB', r.status === 200 && r.j.availableTurns === 2);
   r = await call('POST', '/v1/session/deeplink', { account_id: 'LG_001' });

@@ -29,7 +29,8 @@ curl -s $BASE/v1/trigger -H "Authorization: Bearer $PARTNER_API_KEY" -H "Content
 # Retry cùng request_id -> cùng kết quả, "idempotent":true, KHÔNG cộng thêm
 # 401 thiếu/sai partner key · 400 userId required · 409 request_id đã dùng cho request khác
 ```
-- Giao dịch donate (có `request_id`/`donate_points`/`source: loyalty-green`) **luôn +1 lượt** bất kể `amount`/`donate_points`.
+- Giao dịch donate (có `request_id`/`donate_points`/`source: loyalty-green`) **luôn +1 lượt** bất kể `amount`/`donate_points`, với điều kiện `donate_points` **≥ 100** (env `MIN_DONATE_POINTS`).
+- Dưới mức tối thiểu: `400 {"error":"donate_points must be at least 100","code":"below_min_donate_points","min_donate_points":100}`; thiếu `donate_points`: `400 code: donate_points_required`. Không cộng lượt, không ghi sổ (gửi lại cùng `request_id` sau khi sửa vẫn được).
 - `request_id` (hoặc header `Idempotency-Key`) duy nhất theo đối tác; lưu vĩnh viễn trong sổ `turn_ledger` kèm `donate_points`.
 - Luồng cũ không có các trường trên: cộng theo `amount` (mặc định 1) như trước.
 
