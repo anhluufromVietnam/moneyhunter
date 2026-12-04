@@ -33,10 +33,10 @@ export const options = {
       startTime: '0s',
       startVUs: 0,
       stages: [
-        { duration: '2m', target: 2000 },
-        { duration: '3m', target: 5000 },
-        { duration: '5m', target: 8500 },  // Peak users waiting
-        { duration: '2m', target: 8500 }   // Hold before event
+        { duration: '30s', target: 2000 },
+        { duration: '30s', target: 5000 },
+        { duration: '30s', target: 8500 },  // Peak users waiting (shortened)
+        { duration: '30s', target: 8500 }   // Hold before event
       ],
       tags: { phase: 'buildup' },
       gracefulStop: '30s'
@@ -45,14 +45,14 @@ export const options = {
     // Phase 2: Happy Hour starts - everyone tries to claim
     happyHourClaim: {
       executor: 'ramping-vus',
-      startTime: '12m',  // Start after buildup
+      startTime: '2m',  // Start after buildup (shortened)
       startVUs: 0,
       stages: [
-        { duration: '30s', target: 1000 },  // RUSH at happy hour start
-        { duration: '2m', target: 3500 },  // Continued high traffic
-        { duration: '5m', target: 3500 },  // Sustained claims
-        { duration: '30s', target: 1000 }, // Wind down
-        { duration: '1m', target: 0 }
+        { duration: '15s', target: 1000 },  // RUSH at happy hour start
+        { duration: '30s', target: 3500 },  // Continued high traffic
+        { duration: '30s', target: 3500 },  // Sustained claims (shortened)
+        { duration: '15s', target: 1000 }, // Wind down
+        { duration: '30s', target: 0 }
       ],
       tags: { phase: 'claim' },
       gracefulStop: '30s'

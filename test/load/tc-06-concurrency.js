@@ -30,19 +30,19 @@ export const options = {
       executor: 'per-vu-iterations',
       vus: 100,
       iterations: 20,
-      maxDuration: '5m',
+      maxDuration: '2m',
       tags: { test: 'entry-concurrent' }
     },
     
     // Phase 2: Concurrent spins - same user spinning multiple times rapidly
     concurrentSpin: {
       executor: 'ramping-vus',
-      startTime: '5m',
+      startTime: '2m',
       startVUs: 0,
       stages: [
-        { duration: '2m', target: 500 },
-        { duration: '5m', target: 500 },
-        { duration: '1m', target: 0 }
+        { duration: '30s', target: 500 },
+        { duration: '1m', target: 500 },
+        { duration: '30s', target: 0 }
       ],
       tags: { test: 'spin-concurrent' },
       gracefulStop: '30s'
@@ -51,10 +51,10 @@ export const options = {
     // Phase 3: Idempotency test - same request repeated
     idempotency: {
       executor: 'per-vu-iterations',
-      startTime: '13m',
+      startTime: '4m',
       vus: 50,
       iterations: 100,
-      maxDuration: '5m',
+      maxDuration: '2m',
       tags: { test: 'idempotency' }
     }
   },

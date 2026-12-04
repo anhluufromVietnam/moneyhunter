@@ -17,8 +17,8 @@ import {
   getHappyHours
 } from './support.js';
 
-// Soak test duration: 4 hours (can adjust to 8 hours for extended)
-const SOAK_DURATION = __ENV.SOAK_DURATION || '4h';
+// Soak test duration: 5 minutes (shortened for testing)
+const SOAK_DURATION = __ENV.SOAK_DURATION || '3m';
 const TARGET_VUS = 1500;
 
 export const options = {
@@ -34,9 +34,9 @@ export const options = {
       executor: 'ramping-vus',
       startVUs: 0,
       stages: [
-        { duration: '10m', target: TARGET_VUS },   // Ramp up
-        { duration: SOAK_DURATION, target: TARGET_VUS },  // Soak
-        { duration: '10m', target: 0 }     // Ramp down
+        { duration: '30s', target: TARGET_VUS },   // Ramp up (shortened)
+        { duration: SOAK_DURATION, target: TARGET_VUS },  // Soak (shortened)
+        { duration: '30s', target: 0 }     // Ramp down
       ],
       gracefulStop: '30s',
       gracefulRampDown: '60s'

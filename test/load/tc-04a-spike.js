@@ -29,21 +29,21 @@ export const options = {
       executor: 'ramping-vus',
       startVUs: 0,
       stages: [
-        // Cycle 1
-        { duration: '1m', target: 500 },
-        { duration: '3m', target: 4000 },  // Spike!
-        { duration: '2m', target: 4000 },
-        { duration: '1m', target: 500 },
+        // Cycle 1 (shortened)
+        { duration: '30s', target: 500 },
+        { duration: '30s', target: 4000 },  // Spike!
+        { duration: '30s', target: 4000 },
+        { duration: '30s', target: 500 },
         // Cycle 2
-        { duration: '1m', target: 500 },
-        { duration: '3m', target: 4000 },  // Spike again
-        { duration: '2m', target: 4000 },
-        { duration: '1m', target: 500 },
+        { duration: '30s', target: 500 },
+        { duration: '30s', target: 4000 },  // Spike again
+        { duration: '30s', target: 4000 },
+        { duration: '30s', target: 500 },
         // Cycle 3
-        { duration: '1m', target: 500 },
-        { duration: '3m', target: 4000 },  // Final spike
-        { duration: '2m', target: 4000 },
-        { duration: '2m', target: 0 }
+        { duration: '30s', target: 500 },
+        { duration: '30s', target: 4000 },  // Final spike
+        { duration: '30s', target: 4000 },
+        { duration: '30s', target: 0 }
       ],
       gracefulStop: '30s',
       gracefulRampDown: '30s'

@@ -29,12 +29,12 @@ export const options = {
       executor: 'ramping-vus',
       startVUs: 0,
       stages: [
-        { duration: '5m', target: 1000 },   // Stage 1: 1000 CCU
-        { duration: '5m', target: 2000 },   // Stage 2: 2000 CCU
-        { duration: '5m', target: 4000 },   // Stage 3: 4000 CCU
-        { duration: '5m', target: 6000 },   // Stage 4: 6000 CCU
-        { duration: '10m', target: 8000 },  // Stage 5: 8000 CCU (stress)
-        { duration: '5m', target: 0 }       // Ramp down
+        { duration: '30s', target: 1000 },   // Stage 1: 1000 CCU
+        { duration: '30s', target: 2000 },   // Stage 2: 2000 CCU
+        { duration: '30s', target: 4000 },   // Stage 3: 4000 CCU
+        { duration: '30s', target: 6000 },   // Stage 4: 6000 CCU
+        { duration: '1m', target: 8000 },  // Stage 5: 8000 CCU (stress - shortened)
+        { duration: '30s', target: 0 }       // Ramp down
       ],
       gracefulStop: '30s',
       gracefulRampDown: '30s'

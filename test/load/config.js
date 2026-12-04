@@ -6,7 +6,7 @@ export const CONFIG = {
   baseUrl: __ENV.BASE_URL || 'https://moneyhunter.edu-verse.id.vn',
   
   // API Keys (use test/mock credentials)
-  partnerApiKey: __ENV.PARTNER_API_KEY || 'mygreen_api_key_test',
+  partnerApiKey: __ENV.PARTNER_API_KEY || 'partner-Jb3Mygo4Gg4KucVX1NpddAaZOIm4M0PZ',
   adminJwt: __ENV.ADMIN_JWT || '',
   
   // Test thresholds (from requirements)

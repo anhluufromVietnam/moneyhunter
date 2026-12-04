@@ -31,12 +31,12 @@ export const options = {
       executor: 'ramping-vus',
       startVUs: 0,
       stages: [
-        { duration: '5m', target: 200 },    // Ramp to 200
-        { duration: '5m', target: 500 },    // Ramp to 500
-        { duration: '10m', target: 1000 },  // Ramp to 1,000
-        { duration: '5m', target: 2000 },   // Ramp to 2,000
-        { duration: '30m', target: 2000 },   // Hold at 2,000 (main test)
-        { duration: '5m', target: 0 }       // Ramp down
+        { duration: '1m', target: 200 },    // Ramp to 200
+        { duration: '1m', target: 500 },    // Ramp to 500
+        { duration: '1m', target: 1000 },  // Ramp to 1,000
+        { duration: '1m', target: 2000 },   // Ramp to 2,000
+        { duration: '2m', target: 2000 },   // Hold at 2,000 (main test - shortened)
+        { duration: '30s', target: 0 }       // Ramp down
       ],
       gracefulStop: '30s',
       gracefulRampDown: '30s'

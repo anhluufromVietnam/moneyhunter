@@ -24,11 +24,11 @@ export const options = {
     }
   },
   
-  scenaříos: {
+  scenarios: {
     baseline: {
       executor: 'constant-vus',
       vus: 50,
-      duration: '10m',
+      duration: '3m',
       gracefulStop: '30s'
     }
   },

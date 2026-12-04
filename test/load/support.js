@@ -113,9 +113,9 @@ export function getDeeplink(userId, baseUrl = CONFIG.baseUrl) {
     try {
       const body = JSON.parse(res.body);
       deeplink = body.deeplink;
-      // Extract token from deeplink URL
-      const url = new URL(deeplink);
-      token = url.searchParams.get('token');
+      // Extract token from deeplink URL using regex (K6 doesn't support URL constructor)
+      const tokenMatch = deeplink.match(/[?&]token=([^&]+)/);
+      token = tokenMatch ? tokenMatch[1] : null;
     } catch (e) {
       console.error('Failed to parse deeplink response:', e.message);
     }
