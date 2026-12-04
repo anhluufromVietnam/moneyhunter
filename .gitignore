@@ -8,6 +8,7 @@ node_modules/
 *.key
 credentials*.json
 ecosystem.local.js
+.claude/settings.local.json
 # in-memory demo state (if persisted later)
 data/
 dump.rdb

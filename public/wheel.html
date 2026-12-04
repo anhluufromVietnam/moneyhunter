@@ -3,9 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#58c4f3">
+<meta name="theme-color" content="#7cc9f7">
 <title>Money Hunter — Vòng quay may mắn</title>
 <link rel="icon" href="/asset/elements/leaf_128.png">
+<!--MH_CONFIG-->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
@@ -24,22 +25,14 @@
 html, body { height: 100%; }
 body {
   font-family: "Nunito", "Segoe UI", system-ui, sans-serif; font-weight: 700; color: var(--ink);
-  background: #5fc9fb; overflow-x: hidden; -webkit-tap-highlight-color: transparent;
+  background: #8fd3fb; overflow-x: hidden; -webkit-tap-highlight-color: transparent;
 }
+/* Nền My Green 9:16. Màn ngang/desktop: cắt lấy dải giữa (trời, thành phố, đồi cỏ). */
 body::before {
   content: ""; position: fixed; inset: 0; z-index: -1;
-  background: #5fc9fb url("/asset/elements/background_canh_dong_xanh_view1.png?v=3") 50% 100% / cover no-repeat;
+  background: #8fd3fb url("/asset/elements/background_mygreen_9x16.jpg?v=1") 50% 62% / cover no-repeat;
 }
-@media (orientation: portrait) and (min-width: 600px) {
-  body::before {
-    background-image: url("/asset/elements/background_canh_dong_xanh_view2.png?v=3");
-  }
-}
-@media (orientation: portrait) and (max-width: 599px) {
-  body::before {
-    background-image: url("/asset/elements/background_canh_dong_xanh_view3.png?v=3");
-  }
-}
+@media (orientation: portrait) { body::before { background-position: 50% 100%; } }
 button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
 :focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 6px var(--green-800) !important; }
 [role=tabpanel]:focus-visible { outline: 0; box-shadow: none !important; }
@@ -51,19 +44,21 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   position: relative; overflow: hidden;
   padding: max(calc(var(--u) * 1.5), env(safe-area-inset-top)) 12px max(calc(var(--u) * 1.5), env(safe-area-inset-bottom));
 }
-.head { display: flex; flex-direction: column; align-items: center; position: relative; z-index: 2; }
-.logo { height: calc(var(--v) * 8); display: block; }
-h1 {
-  font-weight: 900; font-size: calc(var(--v) * 5.6); line-height: 1; letter-spacing: -.01em; color: var(--green-800); white-space: nowrap;
-  text-shadow: 0 0 4px #fff, 0 0 8px #fff, 0 0 14px #fff, 0 2px 0 #fff;
-}
+/* Hàng đầu: Thể lệ | logo Money Hunter | Quà của tôi. Logo chiếm hết phần ngang còn lại giữa hai nút. */
+.head { --nbw: clamp(64px, 8vw, 96px); display: flex; align-items: center; justify-content: space-between; gap: 4px; width: min(100%, 600px); z-index: 2; }
+/* Hai icon nằm ở góc trên màn hình; hai khoảng trống cùng bề rộng giữ logo đúng chỗ và đúng cỡ như khi icon còn trong hàng */
+.head::before, .head::after { content: ""; flex: none; width: var(--nbw); }
+h1 { line-height: 0; flex: 1 1 auto; min-width: 0; display: flex; justify-content: center; margin: 0 -10px; }
+.logo { display: block; width: min(100%, calc(var(--v) * 46)); height: auto; margin: calc(var(--v) * -2.4) 0 calc(var(--v) * -2.8); filter: drop-shadow(0 3px 4px #0b4a1c40); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .turns {
-  margin-top: calc(var(--v) * 1); height: calc(var(--v) * 5.6); padding: 0 calc(var(--v) * .6) 0 calc(var(--v) * 2); border-radius: 99px;
+  position: relative; z-index: 2; flex: none; height: calc(var(--v) * 5.6); padding: 0 calc(var(--v) * .6) 0 calc(var(--v) * 2); border-radius: 99px;
   display: flex; align-items: center; gap: calc(var(--v) * .9); white-space: nowrap;
   font-size: calc(var(--v) * 2.9); line-height: 1; font-weight: 900; color: var(--green-900);
   background: linear-gradient(#fff, #e4f6e4); border: 2px solid #fff; box-shadow: 0 3px 10px #0b4a1c30;
 }
 .turns img { width: 1em; }
+.turns b { font-size: 1.3em; font-weight: 900; margin: 0 .08em; }
 .plus {
   position: relative; flex: none; width: calc(var(--v) * 4.1); height: calc(var(--v) * 4.1); margin-left: calc(var(--v) * .5); border-radius: 50%;
   display: grid; place-items: center; color: #fff; background: linear-gradient(#2fa548, #0c7a28); box-shadow: 0 2px 4px #0b4a1c50;
@@ -72,50 +67,78 @@ h1 {
 .plus svg { width: 62%; }
 .plus:active { transform: scale(.92); }
 .plus:disabled { opacity: .5; cursor: default; }
+/* Nút điều hướng hai bên logo: mỗi nút là hình tròn, chữ trắng viền xanh đè lên đáy hình */
 .nav button {
-  position: absolute; z-index: 5; top: max(20px, env(safe-area-inset-top)); height: clamp(48px, 5.4vh, 58px); padding: 0 18px 0 10px;
-  display: flex; align-items: center; gap: 8px; border-radius: 99px;
-  background: #fffffff0; border: 2px solid #fff; box-shadow: 0 3px 10px #0b4a1c30; font-weight: 800; font-size: 16px; color: var(--green-800);
+  position: absolute; z-index: 5; top: max(10px, env(safe-area-inset-top)); width: var(--nbw); display: flex; flex-direction: column; align-items: center;
+  filter: drop-shadow(0 3px 4px #0b4a1c45); transition: transform .12s;
 }
-.nav img { width: 32px; height: 32px; object-fit: contain; }
-#navRules { left: max(24px, env(safe-area-inset-left)); }
-#navGifts { right: max(24px, env(safe-area-inset-right)); }
+#navRules { left: max(10px, env(safe-area-inset-left)); }
+#navGifts { right: max(10px, env(safe-area-inset-right)); }
+.nav button:active:not(:disabled) { transform: scale(.94); }
+.nav button:disabled { cursor: default; opacity: .75; }
+#navRules > img, .gift-ico { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; }
+.gift-ico { width: 90%; margin-top: 3%; } /* cho vòng tròn bằng vòng tròn icon Thể lệ */
+.cap {
+  margin-top: -14%; font-size: clamp(14px, 1.5vw, 17px); line-height: 1.05; font-weight: 900; color: #fff; text-align: center;
+  text-shadow: 0 0 2px #10782c, 0 0 2px #10782c, 0 0 3px #10782c, 0 1px 0 #10782c, 0 2px 2px #0b4a1c;
+}
 .back {
   display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 18px 0 12px; border-radius: 99px; white-space: nowrap;
   background: #fffffff0; border: 2px solid #fff; box-shadow: 0 3px 10px #0b4a1c30; font-weight: 800; font-size: 15px; color: var(--green-800);
 }
 .back svg { width: 20px; height: 20px; flex: none; }
 .count {
-  min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: #d9251c; color: #fff;
-  font-size: 13px; line-height: 22px; text-align: center; text-shadow: none;
+  position: absolute; top: 0; right: 2px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: #d9251c; color: #fff;
+  border: 2px solid #fff; font-size: 12px; line-height: 18px; font-weight: 900; text-align: center; text-shadow: none;
 }
 
 /* ───── Vòng quay ───── */
-.stage { position: relative; width: var(--w); height: var(--w); flex: none; margin: calc(var(--u) * 4) 0 calc(var(--u) * 3); }
+.stage { position: relative; width: var(--w); height: var(--w); flex: none; margin: calc(var(--u) * 4.5) 0 calc(var(--u) * 3); }
 .stage::before {
-  content: ""; position: absolute; inset: -9%; border-radius: 50%;
-  background: radial-gradient(circle, #fffbd0 60%, #fffbd066 66%, transparent 71%); opacity: .75;
+  content: ""; position: absolute; inset: -7%; border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 58%, #ffffff55 65%, transparent 71%); opacity: .55;
 }
 #my-lucky { position: absolute; inset: 0; border-radius: 50%; filter: drop-shadow(0 8px 10px #0b4a1c50); }
-#my-lucky svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .disc { position: absolute; inset: 0; transform: rotate(calc(var(--rot, 0) * 1deg)); }
+.disc > svg, .rim { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.rim { z-index: 2; pointer-events: none; }
+.rim .bulb:nth-of-type(2n) { animation: blink 1.1s ease-in-out infinite alternate; }
+.rim .bulb:nth-of-type(2n+1) { animation: blink 1.1s ease-in-out -1.1s infinite alternate-reverse; }
+@keyframes blink { to { opacity: .55; } }
+/* Ô chỉ có hình (không chữ) để không tràn ô; tâm hình nằm trên phân giác của ô */
 .label {
-  position: absolute; left: 50%; top: 50%; width: 30%; height: 18%; margin: -9% 0 0 -15%;
-  /* Tâm nhãn nằm đúng phân giác của ô, chữ luôn đứng thẳng dù đĩa quay */
-  transform: rotate(calc(var(--i) * 45deg)) translateY(calc(var(--w) * -.298)) rotate(calc(var(--i) * -45deg - var(--rot, 0) * 1deg));
-  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
-  font-size: calc(var(--w) * .031); line-height: 1.15; font-weight: 800; color: #0f3a18; white-space: nowrap;
+  position: absolute; left: 50%; top: 50%; width: 24%; height: 22%; margin: -11% 0 0 -12%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none;
 }
-.label img { width: 50%; height: calc(var(--w) * .088); object-fit: contain; margin-bottom: calc(var(--w) * .008); filter: drop-shadow(0 1px 2px #0005); }
-.label.ticket img { width: 60%; height: calc(var(--w) * .1); }
-.label.clover img { width: 25%; }
-.label.clover { font-size: calc(var(--w) * .029); }
-.label b { font-weight: 900; font-size: 1.1em; }
-.label.dark { color: #fff; text-shadow: 0 1px 2px #052b0c; }
-.hub {
-  position: absolute; left: 50%; top: 50%; width: 11.5%; height: 11.5%; transform: translate(-50%, -50%); border-radius: 50%;
-  background: radial-gradient(circle at 38% 30%, #fff3a0, #ffd02b 48%, #f2a700); border: 2px solid #e9a400; box-shadow: 0 2px 6px #7a520080, inset 0 2px 3px #fff9;
+.label img { width: 54%; max-height: 70%; object-fit: contain; filter: drop-shadow(0 2px 2px #0b4a1c55); }
+/* Ô vé hình quạt 45°: ảnh vé theo thành phố luôn đứng thẳng theo màn hình (không bị ngược khi vòng quay xoay).
+   Vé 0.175w × 0.166w, tâm ở 0.325w tính từ tâm bánh quay: ở mọi góc xoay, 4 góc vé vẫn nằm trong ô 45° và trong viền. */
+.label.ticket {
+  width: calc(var(--w) * .175 * var(--tk, 1)); height: calc(var(--w) * .166 * var(--tk, 1));
+  margin: calc(var(--w) * -.083 * var(--tk, 1)) 0 0 calc(var(--w) * -.0875 * var(--tk, 1));
 }
+/* --tk co vé theo độ rộng ô khi cấu hình có nhiều hơn 8 ô */
+.label.ticket img { width: 100%; height: 100%; max-height: none; object-fit: contain; filter: drop-shadow(0 3px 4px #0009); }
+/* Nút START: ảnh nút + vòng vàng phát sáng phía sau + lớp bóng phía trên, giống mẫu */
+.start {
+  position: absolute; z-index: 4; left: 50%; top: 50%; width: 18%; aspect-ratio: 1; border-radius: 50%;
+  transform: translate(-50%, -50%); filter: drop-shadow(0 5px 7px #0b4a1c90); -webkit-user-select: none; user-select: none;
+}
+.start::before {
+  content: ""; position: absolute; inset: -11%; border-radius: 50%; z-index: -1;
+  background: radial-gradient(circle, #fff3b0 0 60%, #ffd84d 64%, #e2a514 72%, #fff0a0 77%, #ffe57a99 81%, transparent 88%);
+  box-shadow: 0 0 calc(var(--w) * .03) #fff1a2;
+}
+.start::after {
+  content: ""; position: absolute; left: 18%; top: 9%; width: 64%; height: 36%; border-radius: 50% 50% 45% 45%;
+  background: linear-gradient(#ffffffb0, #ffffff10); pointer-events: none;
+}
+.start img { display: block; width: 100%; height: 100%; pointer-events: none; filter: saturate(1.25) brightness(1.12) contrast(1.05); }
+.start:not(:disabled) { animation: pulse 1.8s ease-in-out infinite; }
+.start:active:not(:disabled) { animation: none; scale: .92; }
+.start:disabled { cursor: default; }
+.start:disabled img { filter: saturate(.6) brightness(1); }
+@keyframes pulse { 50% { scale: 1.06; } }
 .pointer {
   position: absolute; z-index: 3; left: 50%; top: -4%; width: 10.5%; transform: translateX(-50%) rotate(var(--tick, 0deg));
   transform-origin: 50% 15%; filter: drop-shadow(0 3px 3px #0006);
@@ -124,9 +147,6 @@ h1 {
 .deco path { animation: bob 3.2s ease-in-out infinite alternate; }
 .deco path:nth-child(2n) { animation-delay: -1.6s; }
 @keyframes bob { to { transform: translateY(6px); } }
-.bulbs circle:nth-child(2n) { animation: blink 1s infinite alternate; }
-.bulbs circle:nth-child(2n+1) { animation: blink 1s -1s infinite alternate-reverse; }
-@keyframes blink { to { opacity: .45; } }
 
 /* ───── Nút chính ───── */
 .cta {
@@ -135,17 +155,20 @@ h1 {
   background: linear-gradient(#2c9f44, #0c7a28 60%, #0a6d22);
   border: 3px solid #a5e58e; box-shadow: 0 5px 0 #07501a, 0 10px 16px #0b4a1c66, inset 0 3px 5px #ffffff50;
 }
-.home .cta { width: calc(var(--w) * .82); min-height: max(calc(var(--v) * 7.6), 46px); font-size: calc(var(--v) * 4); }
-.home .cta.more {
-  color: #562400; text-shadow: 0 1px 0 #fff6; background: linear-gradient(#ffdc4a, #ffb013 60%, #ff9a0a);
-  border-color: #fff0a8; box-shadow: 0 5px 0 #b65f00, 0 10px 16px #0b4a1c66, inset 0 3px 5px #ffffff90;
-}
-.home .cta.more:active { box-shadow: 0 2px 0 #b65f00, inset 0 3px 5px #ffffff90; }
-.home .cta.long { font-size: calc(var(--v) * 3.2); }
 .cta:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 2px 0 #07501a, inset 0 3px 5px #ffffff60; }
 .cta:disabled { cursor: default; filter: saturate(.55); }
-.footer { width: 100%; display: flex; justify-content: center; padding-bottom: 6px; }
+.footer { width: 100%; display: flex; justify-content: center; padding: 22px 0 6px; }
 
+/* Nút bật/tắt tiếng: góc dưới phải, nhỏ, không che nội dung chính */
+.sound {
+  position: fixed; z-index: 6; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom));
+  width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+  background: #ffffffe6; border: 2px solid #fff; box-shadow: 0 3px 10px #0b4a1c40; color: var(--green-800);
+}
+.sound svg { width: 22px; height: 22px; }
+.sound .off { display: none; }
+.sound[aria-pressed=false] .on { display: none; }
+.sound[aria-pressed=false] .off { display: block; }
 .toast {
   position: fixed; inset: auto auto 100px 50%; transform: translateX(-50%); width: max-content; max-width: min(440px, 100vw - 32px);
   padding: 12px 18px; border: 0; border-radius: 14px; background: #0b3516f5; color: #fff; text-align: center; font-size: 15px;
@@ -161,6 +184,7 @@ dialog[open] { display: flex; }
 dialog::backdrop { background: #06331599; backdrop-filter: blur(4px); }
 .dhead { padding: 16px 56px 10px; text-align: center; flex: none; }
 .dhead img { height: 54px; }
+.dhead .dlogo { display: block; width: auto; height: auto; max-width: 100%; max-height: 74px; margin: -8px auto -10px; } /* co theo chiều ngang, không chạm nút × */
 .dhead h2 { font-size: 27px; font-weight: 900; line-height: 1.1; color: var(--green-800); text-shadow: 0 1px 0 #fff; text-wrap: balance; }
 .x { position: absolute; right: 10px; top: 10px; width: 44px; height: 44px; border-radius: 50%; font-size: 26px; line-height: 1; color: var(--green-800); background: #ffffffc0; }
 .tabs { display: flex; margin: 0 16px 10px; padding: 4px; border-radius: 99px; background: #dcf3cf; flex: none; }
@@ -195,90 +219,109 @@ dialog::backdrop { background: #06331599; backdrop-filter: blur(4px); }
 .empty { text-align: center; }
 .empty img { width: 110px; margin-bottom: 6px; }
 
-#result .body { align-items: center; text-align: center; gap: 6px; padding-top: 4px; }
-#result .stars { width: 250px; max-width: 80%; flex: none; }
-#result .art { width: min(270px, 70%); max-height: 24svh; object-fit: contain; flex: none; filter: drop-shadow(0 6px 8px #0b4a1c50); margin: 6px 0; }
-#result .art.icon { width: 110px; }
-#rName { font-size: 22px; font-weight: 900; line-height: 1.25; text-wrap: balance; }
-.codebox { width: 100%; flex: none; background: #fff; border: 2px solid #f3c64a; border-radius: 18px; padding: 10px 14px; margin: 8px 0 4px; }
-.codebox b { display: block; font-size: 29px; font-weight: 900; color: var(--green-600); letter-spacing: .5px; overflow-wrap: anywhere; user-select: all; }
+/* Popup kết quả: mọi khối co theo chiều cao màn hình để vừa một trang, không cần cuộn */
+#result { width: min(420px, 100vw - 24px); }
+#result .dhead { padding: clamp(10px, 2svh, 16px) 56px 0; }
+#result .dhead h2 { font-size: clamp(22px, 3.6svh, 27px); }
+#result .body { align-items: center; text-align: center; gap: clamp(2px, .8svh, 6px); padding: 0 18px 4px; overflow-y: auto; }
+#result .stars { width: auto; height: clamp(26px, 5.5svh, 46px); flex: none; margin-bottom: calc(clamp(26px, 5.5svh, 46px) * -.35); position: relative; z-index: 1; }
+#result .art { width: auto; max-width: 78%; height: clamp(100px, 24svh, 210px); object-fit: contain; flex: none; filter: drop-shadow(0 6px 8px #0b4a1c50); }
+#result .art.icon { height: clamp(70px, 13svh, 110px); }
+.artwrap {
+  position: relative; flex: none; width: 100%; display: flex; flex-direction: column; align-items: center; padding-top: 4px;
+  background: radial-gradient(closest-side, #ffffffd0, #ffffff00) 50% 45% / 80% 100% no-repeat;
+}
+#rLead { font-size: 14px; color: var(--muted); }
+#rName { font-size: clamp(17px, 2.7svh, 21px); font-weight: 900; line-height: 1.25; text-wrap: balance; }
+#result .note { font-size: 13px; }
+#result .dfoot { padding: clamp(6px, 1.2svh, 10px) 18px clamp(10px, 2svh, 18px); gap: 2px; }
+#result .dfoot .cta { min-height: 50px; font-size: 20px; }
 .note { font-size: 14px; color: var(--muted); }
+.steps .st { display: block; color: var(--green-800); font-weight: 900; }
+.info-list a { color: var(--green-600); font-weight: 900; overflow-wrap: anywhere; }
+.city + .city { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #cfe8c4; }
 .bit { position: fixed; top: -20px; width: 10px; height: 16px; border-radius: 3px; pointer-events: none; animation: fall linear forwards; }
 @keyframes fall { to { transform: translate(var(--dx), 110vh) rotate(720deg); } }
 
-@media (max-width: 760px) {
-  #navRules { left: 8px; }
-  #navGifts { right: 8px; }
-  .nav button {
-    top: max(10px, env(safe-area-inset-top)); flex-direction: column; justify-content: center; gap: 2px; width: 80px; height: 56px; padding: 0;
-    background: none; border: 0; box-shadow: none; font-size: 12.5px; line-height: 1.2; white-space: nowrap;
-    text-shadow: 0 0 4px #fff, 0 0 4px #fff, 0 0 4px #fff;
-  }
-  .count { position: absolute; top: -2px; right: 10px; }
-}
-/* Bottom sheet đổi lượt */
+/* Thêm lượt quay: chỉ hướng dẫn và chuyển về My Green (không đóng góp trong trang).
+   Điện thoại dọc: bottom sheet. Màn rộng: hộp thoại giữa màn hình. Màn thấp: ảnh thu nhỏ. */
 dialog.sheet {
   margin: auto auto 0; width: min(560px, 100vw); max-width: none; max-height: 94svh; border-radius: 28px 28px 0 0; background: #fff;
   transform: translateY(100%); transition: transform .32s cubic-bezier(.2, .8, .2, 1), display .32s allow-discrete, overlay .32s allow-discrete;
 }
 dialog.sheet[open] { transform: none; }
 @starting-style { dialog.sheet[open] { transform: translateY(100%); } }
-@media (max-height: 620px) { .project img { max-height: 24svh !important; } .sheet .body { gap: 8px; } }
 .sheet .grab { flex: none; width: 44px; height: 5px; margin: 10px auto 0; border-radius: 9px; background: #cfdccf; }
 .sheet .dhead { padding-top: 12px; }
-.sheet .dhead h2 { font-size: clamp(21px, 6.4vw, 27px); white-space: nowrap; }
-.sheet p { text-wrap: balance; }
-.sheet .body { align-items: center; text-align: center; gap: 12px; }
+.sheet .dhead h2 { font-size: clamp(21px, 6vw, 27px); }
+.sheet .body { align-items: center; text-align: center; gap: clamp(8px, 1.6svh, 14px); }
 .project { position: relative; flex: none; width: 100%; margin: 0 0 14px; }
-.project img { display: block; width: 100%; aspect-ratio: 16/8; max-height: 34svh; object-fit: cover; border-radius: 22px; }
+.project img { display: block; width: 100%; aspect-ratio: 16/8; max-height: 25svh; object-fit: cover; border-radius: 22px; }
 .project figcaption {
   position: absolute; left: 50%; bottom: -15px; transform: translateX(-50%); padding: 6px 20px; border-radius: 99px; white-space: nowrap;
-  background: linear-gradient(#1d8c34, #0c6f26); border: 2px solid #fff; color: #fff; font-size: 16px; font-weight: 900;
+  background: linear-gradient(#1d8c34, #0c6f26); border: 2px solid #fff; color: #fff; font-size: clamp(14px, 4vw, 16px); font-weight: 900;
 }
-.stepper { display: flex; align-items: center; justify-content: space-between; width: 280px; max-width: 100%; padding: 5px; border-radius: 99px; background: var(--mint); }
-.stepper button { width: 48px; height: 48px; border-radius: 50%; background: #cdeec2; color: var(--green-800); font-size: 28px; line-height: 1; font-weight: 900; }
-.stepper button:disabled { opacity: .4; cursor: default; }
-.stepper input {
-  flex: 1; min-width: 0; height: 48px; margin: 0 6px; border: 0; border-radius: 14px; background: none; text-align: center;
-  font: inherit; font-size: 32px; line-height: 1; font-weight: 900; color: var(--green-900);
+.sheet .lead { font-size: clamp(15px, 4.2vw, 17px); line-height: 1.4; text-wrap: balance; }
+.sheet b { color: var(--green-600); font-weight: 900; }
+.howto { width: 100%; text-align: left; background: var(--mint); border-radius: 18px; padding: 12px 14px; font-size: 15px; line-height: 1.4; }
+.howto .steps li { padding-left: 34px; }
+.howto .steps li::before { width: 24px; height: 24px; line-height: 24px; font-size: 14px; }
+.sheet .note { text-align: center; }
+.sheet .dfoot { padding-bottom: max(18px, env(safe-area-inset-bottom)); gap: 4px; }
+@media (min-width: 640px) and (min-height: 560px) {
+  dialog.sheet { margin: auto; width: min(520px, 100vw - 48px); border-radius: 28px; transform: none; opacity: 0; transition: opacity .2s, display .2s allow-discrete, overlay .2s allow-discrete; }
+  dialog.sheet[open] { opacity: 1; }
+  @starting-style { dialog.sheet[open] { opacity: 0; transform: none; } }
+  .sheet .grab { display: none; }
+  .sheet .dhead { padding-top: 18px; }
 }
-.stepper input:focus { background: #fff; outline: 2px solid var(--green-600); outline-offset: 0; box-shadow: none !important; }
-.stepper input[aria-invalid=true] { color: #b3261e; }
-#sError { color: #b3261e; font-size: 14px; }
-.sheet p b { color: var(--green-600); font-weight: 900; }
-.sheet .dfoot { padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+@media (max-height: 720px) {
+  .project img { aspect-ratio: 16/7; max-height: 22svh; }
+  .howto .steps li + li { margin-top: 4px; }
+}
+@media (max-height: 560px) {
+  .project img { aspect-ratio: 16/5; max-height: 26svh; }
+  .sheet .howto { padding: 8px 12px; font-size: 14px; }
+}
+/* Điện thoại xoay ngang: ảnh bên trái, lời nhắn + các bước bên phải để không phải cuộn */
+@media (max-height: 500px) and (min-aspect-ratio: 1/1) {
+  dialog.sheet { width: min(780px, 100vw - 24px); }
+  .sheet .grab { display: none; }
+  .sheet .dhead { padding: 10px 56px 6px; }
+  .sheet .dhead h2 { font-size: 21px; }
+  .sheet .body { display: grid; grid-template-columns: 40% 1fr; grid-template-rows: auto auto; column-gap: 16px; row-gap: 8px; align-items: center; text-align: left; }
+  .sheet .project { grid-row: 1 / 3; margin: 0 0 14px; }
+  .sheet .project img { aspect-ratio: 4/3; max-height: 52svh; }
+  .sheet .lead { font-size: 14.5px; text-wrap: pretty; }
+  .sheet .howto { padding: 8px 12px; font-size: 13.5px; }
+  .howto .steps li + li { margin-top: 4px; }
+  .sheet .dfoot { padding: 6px 16px max(10px, env(safe-area-inset-bottom)); flex-direction: row; justify-content: center; gap: 16px; }
+  .sheet .dfoot .cta { width: min(320px, 60%); min-height: 46px; font-size: 18px; }
+}
 @media (max-aspect-ratio: 1/1) {
-  .home { justify-content: space-evenly; }
+  .hero { justify-content: space-evenly; }
   .deco { display: none; }
 }
-@media (max-width: 359px) { .nav button { height: 50px; top: 6px; } }
+@media (max-width: 359px) { .head { --nbw: 56px; } }
 @media (max-width: 420px) { .gift { grid-template-columns: 64px 1fr; gap: 10px; } .gift > img { width: 64px; } .mini { font-size: 13px; padding: 0 10px; } }
-.main-tabs{position:relative;z-index:6;display:flex;width:min(430px,calc(100vw - 24px));gap:8px;margin:0 auto 8px;padding:5px;border-radius:99px;background:#fffffff0;box-shadow:0 3px 12px #0b4a1c40}.main-tabs button{flex:1;min-height:46px;border-radius:99px;font-weight:900;color:var(--green-800);font-size:15px}.main-tabs button[aria-selected="true"]{background:linear-gradient(#1d8c34,#0c6f26);color:#fff}.happy-wrap{width:min(480px,100%);display:flex;flex-direction:column;gap:12px;align-items:stretch}.hh-card{background:#fffffff2;border-radius:20px;padding:16px;text-align:left;box-shadow:0 4px 16px #0b4a1c24}.hh-card h3{color:var(--green-800);font-size:19px;margin-bottom:6px}.hh-meta{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;font-size:14px;color:var(--muted);margin:10px 0}.hh-meta b{color:var(--green-800)}.hh-status{font-weight:900;color:var(--green-700);margin-top:6px}.hh-claim{width:100%;min-height:50px;border-radius:99px;background:linear-gradient(#2c9f44,#0c7a28);color:#fff;font-weight:900;font-size:18px;box-shadow:0 4px 0 #07501a}.hh-claim:disabled{filter:grayscale(.4);opacity:.65}.blessing-result{white-space:pre-line}.game-body{width:100%;display:flex;flex-direction:column;align-items:center}.game-body[hidden]{display:none}
-/* Điện thoại xoay ngang: hai cột */
+.hero { width: 100%; min-height: calc(100svh - 2 * max(calc(var(--u) * 1.5), 8px)); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.home { justify-content: flex-start; }
+.info-list { list-style: none; }
+.info-list li + li { margin-top: 4px; }
+.info-list b { color: var(--green-800); }
+.card p + p, .card p + ol, .card p + ul, .card ol + p { margin-top: 6px; }
+/* Điện thoại xoay ngang: vòng quay bên trái, logo + lượt quay bên phải */
 @media (max-height: 500px) and (min-aspect-ratio: 1/1) {
   :root { --u: min(1.36svh, .72vw); --k: 1.2; }
-  .home { display: grid; grid-template-columns: auto auto; grid-template-rows: 1fr 1fr; align-items: end; justify-items: center; column-gap: 7vw; row-gap: 14px; }
+  .hero { display: grid; grid-template-columns: auto auto; grid-template-rows: 1fr 1fr; justify-items: center; column-gap: 7vw; row-gap: 14px; }
   .stage { grid-column: 1; grid-row: 1 / 3; align-self: center; margin: 2svh 0 0; }
-  .head { grid-column: 2; grid-row: 1; }
-  .footer { grid-column: 2; grid-row: 2; align-self: start; width: auto; }
-  .home .cta { width: calc(var(--w) * .8); }
-  .nav button { top: auto; bottom: 14px; flex-direction: row; width: auto; height: 44px; padding: 0 12px 0 8px; gap: 6px; font-size: 14px; background: #fffffff0; text-shadow: none; }
-  .nav img { width: 26px; height: 26px; }
-  .count { position: static; }
-  #navGifts { right: max(20px, env(safe-area-inset-right)); }
-  #navRules { left: auto; right: calc(max(20px, env(safe-area-inset-right)) + 182px); }
+  .head { grid-column: 2; grid-row: 1; align-self: end; }
+  .turns { grid-column: 2; grid-row: 2; align-self: start; }
+  /* xoay ngang: góc trái trên là vòng quay, nên icon ở lại hai bên logo */
+  .head { --nbw: 60px; width: min(46vw, 460px); } .head::before, .head::after { display: none; } .nav button { position: relative; top: auto; left: auto; right: auto; }
   .dhead { padding: 8px 56px 6px; }
   .dhead img { display: none; }
   .dfoot { padding: 6px 16px 14px; gap: 6px; }
-}
-/* Nút về My Green: góc trái trên desktop rộng, dưới nút quay ở màn hẹp */
-@media (min-width: 1001px) and (min-height: 501px) and (min-aspect-ratio: 1/1) {
-  .back { position: absolute; z-index: 5; top: 20px; left: 24px; height: clamp(48px, 5.4vh, 58px); font-size: 16px; }
-  .nav { position: absolute; z-index: 5; top: 20px; right: 24px; display: flex; gap: 12px; }
-  .nav #navRules, .nav #navGifts { position: static; }
-}
-@media (max-width: 1000px), (max-height: 500px), (max-aspect-ratio: 1/1) {
-  .footer { flex-direction: column; align-items: center; gap: 16px; padding-bottom: 0; }
 }
 @media (max-width: 1000px) and (min-height: 501px) and (min-aspect-ratio: 1/1) { :root { --u: min((100svh - 60px) / 106, 1.48vw, 11px); } }
 @media (max-aspect-ratio: 1/1) { :root { --u: min((100svh - 60px) / 112, 1.48vw, 11px); } }
@@ -287,83 +330,77 @@ dialog.sheet[open] { transform: none; }
 </head>
 <body>
 <main class="home">
-  <nav class="main-tabs" aria-label="Gameplay">
-    <button id="tabWheel" type="button" aria-selected="true">🎡 Vòng quay</button>
-    <button id="tabHappy" type="button" aria-selected="false">⏰ Happy Hour</button>
-    <button id="tabMine" type="button" aria-selected="false" data-go="#qua-cua-toi">🎁 Quà của tôi</button>
-  </nav>
-  <nav class="nav" aria-label="Thông tin chương trình">
-    <button id="navRules" type="button" data-go="#the-le"><img src="/asset/elements/icon_the_le_64.png" alt="">Thể lệ</button>
-    <button id="navGifts" type="button" data-go="#qua-cua-toi"><img src="/asset/elements/ve_sao_nhap_ngu_512.png" alt="">Quà của tôi<span class="count" id="giftCount" hidden></span></button>
-  </nav>
-  <div class="game-body" id="paneWheel">
-  <header class="head">
-    <img class="logo" src="/asset/elements/money_hunter_256.png" alt="">
-    <h1>Money Hunter</h1>
+  <div class="hero">
+    <header class="head nav">
+      <button id="navRules" type="button" data-go="#the-le" aria-label="Thể lệ"><img src="/asset/elements/icon_the_le_256.png?v=1" alt=""></button>
+      <h1><img class="logo" src="/asset/elements/Icon%20logo.svg?v=2" alt="Money Hunter"></h1>
+      <button id="navGifts" type="button" data-go="#qua-cua-toi"><img class="gift-ico" src="/asset/elements/qua_cua_toi_256.png" alt=""><span class="cap">Quà của<br>tôi</span><span class="count" id="giftCount" hidden></span></button>
+    </header>
+    <div class="stage">
+      <svg class="deco" viewBox="0 0 640 400" aria-hidden="true">
+        <path fill="#7fd86a" d="M120 70q24-24 48-8l-6 14q-20-8-34 8z"/><path fill="#7fd86a" d="M470 62q26-20 50 2l-12 12q-16-14-32 0z"/>
+        <path fill="#42bd2f" d="M104 112l20 10-4 10-20-12z"/><path fill="#42bd2f" d="M528 120l18-12 6 8-20 14z"/>
+        <path fill="#a8ec8f" d="M96 296q20-14 34 4l-10 8q-10-10-20-2z"/><path fill="#a8ec8f" d="M512 306q22-10 36 10l-12 6q-8-12-20-6z"/>
+        <path fill="#62d13d" d="M60 190l18 14-6 8-18-14z"/><path fill="#62d13d" d="M566 202l16 14-6 8-18-14z"/>
+        <path fill="#ffffff" d="M78 248l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"/><path fill="#ffffff" d="M562 262l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"/>
+      </svg>
+      <div id="my-lucky" role="img" aria-label="Vòng quay 8 ô: vé concert Sao Nhập Ngũ tại TP. Hồ Chí Minh, vé concert tại Hà Nội và 6 ô lời chúc"></div>
+      <img class="pointer" id="pointer" src="/asset/elements/kim_chi_quay_128.png" alt="">
+      <button class="start" id="startBtn" type="button" aria-label="Quay" disabled><img src="/asset/elements/start_button_256.png" alt=""></button>
+    </div>
     <div class="turns"><img src="/asset/elements/leaf_128.png" alt=""><span id="turns" role="status">Đang tải lượt quay…</span>
       <button class="plus" id="plusBtn" type="button" data-go="#doi-luot" aria-label="Thêm lượt quay" title="Thêm lượt quay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button></div>
-  </header>
-  <div class="stage">
-    <svg class="deco" viewBox="0 0 640 400" aria-hidden="true">
-      <path fill="#ffc91f" d="M120 70q24-24 48-8l-6 14q-20-8-34 8z"/><path fill="#ffc91f" d="M470 62q26-20 50 2l-12 12q-16-14-32 0z"/>
-      <path fill="#42bd2f" d="M104 112l20 10-4 10-20-12z"/><path fill="#42bd2f" d="M528 120l18-12 6 8-20 14z"/>
-      <path fill="#ffd84a" d="M96 296q20-14 34 4l-10 8q-10-10-20-2z"/><path fill="#ffd84a" d="M512 306q22-10 36 10l-12 6q-8-12-20-6z"/>
-      <path fill="#62d13d" d="M60 190l18 14-6 8-18-14z"/><path fill="#62d13d" d="M566 202l16 14-6 8-18-14z"/>
-      <path fill="#fff3a1" d="M78 248l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"/><path fill="#fff3a1" d="M562 262l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"/>
-      <path fill="#ffc91f" d="M76 60l10 4-4 10-10-4z"/><path fill="#ffc91f" d="M570 68l10 4-4 10-10-4z"/>
-    </svg>
-    <div id="my-lucky" role="img" aria-label="Vòng quay gồm vé concert Sao Nhập Ngũ, voucher Green SM, be, WinMart và ô chúc may mắn lần sau"></div>
-    <img class="pointer" id="pointer" src="/asset/elements/kim_chi_quay_128.png" alt="">
   </div>
-  <div class="footer"><button class="cta" id="cta" type="button" disabled>Săn quà ngay</button>
-    <button class="back" id="backBtn" type="button" data-mygreen><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>My Green</button></div>
+  <div class="footer">
+    <button class="back" id="backBtn" type="button" data-mygreen><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>My Green</button>
   </div>
-  <section class="game-body happy-wrap" id="paneHappy" hidden aria-labelledby="happyTitle">
-    <h2 id="happyTitle" style="color:var(--green-800);font-size:28px;text-align:center">Happy Hour</h2>
-    <p style="text-align:center;font-weight:800">Săn voucher trong khung giờ vàng. Mỗi phiên có số lượng giới hạn mỗi ngày, ưu tiên người đủ điều kiện xác nhận sớm nhất.</p>
-    <div class="hh-card"><b id="hhSummary">Đang tải phiên Happy Hour…</b><div class="hh-meta"><span>Điểm Xanh của bạn: <b id="hhPoints">—</b></span><span>Lượt quay còn: <b id="hhTurns">—</b></span></div><p class="note">Điểm Xanh được tính từ tổng đóng góp đã ghi nhận qua My Green.</p></div>
-    <div id="hhList" style="display:flex;flex-direction:column;gap:12px"></div>
-  </section>
 </main>
 
 <!-- Thể lệ | Quà của tôi -->
 <dialog id="info" aria-labelledby="infoTitle">
   <button class="x" type="button" data-close aria-label="Đóng">×</button>
-  <div class="dhead"><img src="/asset/elements/money_hunter_256.png" alt=""><h2 id="infoTitle">Money Hunter</h2></div>
+  <div class="dhead"><img class="dlogo" src="/asset/elements/Icon%20logo.svg?v=2" alt=""><h2 id="infoTitle" class="sr">Money Hunter</h2></div>
   <div class="tabs" role="tablist">
     <button type="button" role="tab" id="tabRules" aria-controls="paneRules" data-go="#the-le">Thể lệ</button>
     <button type="button" role="tab" id="tabGifts" aria-controls="paneGifts" data-go="#qua-cua-toi">Quà của tôi</button>
   </div>
   <div class="body" id="paneRules" role="tabpanel" aria-labelledby="tabRules" tabindex="0">
-    <div class="card">Hoàn thành giao dịch tích lũy Điểm Xanh và đóng góp từ <b>100 Điểm Xanh</b> vào quỹ/dự án cộng đồng trên My Green để nhận <b>01 lượt quay</b>. Vòng quay chỉ có <b>vé Concert Sao Nhập Ngũ 2026</b> và <b>lời chúc</b>. Happy Hour dùng lượt quay để đổi voucher theo từng phiên.<br>Thời gian: <b>05/12/2026 – 15/12/2026</b>.</div>
-    <div class="card"><h3>Chặng 1: Di chuyển xanh</h3><ol class="steps">
-      <li>Kích hoạt My Green trên Viettel Money.</li><li>Sử dụng dịch vụ di chuyển xanh trên My Green.</li><li>Tích lũy tối thiểu 100 Điểm Xanh.</li><li>Đóng góp từ 100 Điểm Xanh để nhận 01 lượt quay.</li><li>Quay và nhận quà tại Money Hunter.</li></ol></div>
-    <div class="card"><h3>Chặng 2: Tài chính xanh, Thanh toán xanh</h3><ol class="steps">
-      <li>Kích hoạt My Green trên Viettel Money.</li><li>Sử dụng sản phẩm, dịch vụ tài chính xanh trên My Green.</li><li>Tích lũy tối thiểu 100 Điểm Xanh.</li><li>Đóng góp từ 100 Điểm Xanh để nhận 01 lượt quay.</li><li>Quay và nhận quà tại Money Hunter.</li></ol></div>
-    <div class="card"><h3>Cơ cấu quà tặng</h3><div class="prizes">
-      <img src="/asset/elements/ve_sao_nhap_ngu_512.png" alt=""><div>Vòng quay: 01 cặp vé Concert Sao Nhập Ngũ<small>2 ô vé trong 12 ô · hết kho vé sẽ chuyển thành lời chúc</small></div>
-      <img src="/asset/elements/money_hunter_256.png" alt=""><div>Happy Hour sáng 10h–11h<small>50 voucher/ngày · từ 100 Điểm Xanh · tốn 1 lượt quay</small></div>
-      <img src="/asset/elements/money_hunter_256.png" alt=""><div>Happy Hour chiều 15h–16h<small>50 voucher/ngày · trên 200 Điểm Xanh · tốn 2 lượt quay</small></div></div></div>
-    <div class="card"><h3>Lưu ý</h3><ul><li>Lượt quay chưa dùng được bảo lưu trong thời gian hiệu lực của chương trình.</li><li>Kết quả được đối chiếu với dữ liệu hệ thống; ảnh chụp màn hình chỉ là căn cứ hỗ trợ tra soát.</li><li>Không trao thưởng cho trường hợp gian lận, trục lợi hoặc vi phạm thể lệ.</li><li>Nhiệm vụ từng chặng là dự kiến và có thể thay đổi.</li></ul></div>
+    <div class="card"><h3>Money Hunter – Vòng quay nhập ngũ</h3>
+      <p>Tích lũy Điểm Xanh, đóng góp cho cộng đồng và thử vận may săn <b>400 cặp vé concert Sao Nhập Ngũ 2026</b> miễn phí.</p>
+      <p>Thời gian: <b>05/12/2026 – 20/12/2026</b> (chương trình có thể kết thúc sớm nếu toàn bộ quà đã được trao hết).</p></div>
+    <div class="card"><h3>Cách thức tham gia</h3><ol class="steps">
+      <li>Thực hiện các giao dịch trong danh mục đối tác xanh của My Green để tích lũy Điểm Xanh.</li>
+      <li>Tại trang chủ My Green, nhấn nút “Đóng góp”, chọn quỹ/dự án cộng đồng và đóng góp từ <b>100 Điểm Xanh</b> trở lên để nhận <b>01 lượt quay</b>.</li>
+      <li>Truy cập Money Hunter để nhận 01 lượt quay may mắn và có cơ hội trúng vé concert Sao Nhập Ngũ.</li></ol></div>
+    <div class="card"><h3>Cách thức nhận thưởng</h3><ol class="steps">
+      <li><b class="st">Nhận mã đổi vé</b>Trong vòng 03 ngày kể từ khi trúng thưởng, khách hàng nhận mã đổi vé qua SMS từ Alias “VTMONEY” gửi đến số điện thoại đã đăng ký Viettel Money.</li>
+      <li><b class="st">Truy cập trang đổi vé</b>Tại mục “Quà của tôi” trên My Green, khách hàng nhấn vào đường dẫn đổi vé được cung cấp. Sau khi truy cập, khách hàng nhập số điện thoại và mã OTP để xác thực thông tin.</li>
+      <li><b class="st">Nhập mã đổi vé và nhận vé concert</b>Nhập mã đổi vé đã nhận qua SMS, làm theo hướng dẫn trên trang đổi vé để nhận vé concert.</li></ol>
+      <p>Hotline hỗ trợ: <b>1800 9000</b> (miễn phí).</p></div>
+    <div class="card"><h3>Lưu ý</h3><ul>
+      <li>Mỗi lượt quay chỉ được sử dụng 01 lần. Hết lượt, bạn cần đóng góp thêm Điểm Xanh để nhận lượt quay mới.</li>
+      <li>Không giới hạn số lần quay và số lần trúng thưởng trong thời gian chương trình còn hiệu lực và còn giải thưởng.</li>
+      <li>Lượt quay chưa sử dụng được bảo lưu đến khi chương trình kết thúc.</li>
+      <li>Hotline hỗ trợ: <b>1800 9000</b> (miễn phí).</li></ul></div>
   </div>
   <div class="body" id="paneGifts" role="tabpanel" aria-labelledby="tabGifts" tabindex="0" hidden></div>
   <div class="dfoot"><button class="cta" type="button" data-mygreen>Thực hiện giao dịch</button></div>
 </dialog>
 
-<!-- Đổi lượt quay -->
+<!-- Thêm lượt quay: hướng dẫn đóng góp trên My Green -->
 <dialog id="sheet" class="sheet" aria-labelledby="sTitle">
   <div class="grab" aria-hidden="true"></div>
   <button class="x" type="button" data-close aria-label="Đóng">×</button>
-  <div class="dhead"><h2 id="sTitle">Đóng góp Điểm Xanh</h2></div>
+  <div class="dhead"><h2 id="sTitle">Nhận thêm lượt quay</h2></div>
   <div class="body">
     <figure class="project"><img src="/asset/elements/truong_sa.png" alt="Đảo xanh với ngọn hải đăng giữa biển"><figcaption>Dự án Trường Sa Xanh</figcaption></figure>
-    <div id="sAmount"><p style="margin-bottom:8px"><label for="sPoints">Số Điểm Xanh đóng góp</label></p>
-      <div class="stepper"><button id="sMinus" type="button" aria-label="Giảm 1 điểm">−</button><input id="sPoints" type="text" inputmode="numeric" maxlength="9" autocomplete="off" enterkeyhint="done" value="100" aria-describedby="sError"><button id="sPlus" type="button" aria-label="Tăng 1 điểm">+</button></div></div>
-    <p id="sError" role="alert" hidden></p>
-    <p id="sBalance"></p>
-    <p>Mỗi lượt đóng góp từ <b>100 Điểm Xanh</b> nhận <b>01 lượt quay</b></p>
+    <p class="lead">Đóng góp từ <b>100 Điểm Xanh</b> cho quỹ/dự án cộng đồng trên <b>My Green</b> để nhận <b>01 lượt quay</b>.</p>
+    <div class="howto"><ol class="steps">
+      <li>Nhấn “Đóng góp ngay” để mở <b>Dự án Quỹ cộng đồng</b> trên My Green.</li>
+      <li>Chọn quỹ/dự án và đóng góp từ 100 Điểm Xanh.</li>
+      <li>Quay lại Money Hunter, lượt quay mới sẽ tự cập nhật.</li></ol></div>
   </div>
-  <div class="dfoot"><button class="cta" id="sSubmit" type="button"></button></div>
+  <div class="dfoot"><button class="cta" id="sDonate" type="button">Đóng góp ngay</button><button class="link" type="button" data-close>Để sau</button></div>
 </dialog>
 
 <!-- Kết quả -->
@@ -372,9 +409,8 @@ dialog.sheet[open] { transform: none; }
   <div class="dhead"><h2 id="rTitle"></h2></div>
   <div class="body">
     <img class="stars" id="rStars" src="/asset/elements/3_sao_512w.png" alt="">
-    <img class="art" id="rArt" alt="">
+    <div class="artwrap"><img class="art" id="rArt" alt=""></div>
     <div id="rLead"></div><div id="rName"></div>
-    <div class="codebox" id="rBox"><span>Mã nhận thưởng</span><b id="rCode"></b><button class="mini" id="rCopy" type="button">Sao chép mã</button></div>
     <p class="note" id="rNote"></p>
   </div>
   <div class="dfoot"><button class="cta" id="rMain" type="button"></button><button class="link" id="rMore" type="button"></button></div>
@@ -383,33 +419,58 @@ dialog.sheet[open] { transform: none; }
 <!-- Hướng dẫn nhận quà -->
 <dialog id="guide" aria-labelledby="gTitle">
   <button class="x" type="button" data-close aria-label="Đóng">×</button>
-  <div class="dhead"><h2 id="gTitle">Hướng dẫn nhận quà</h2></div>
+  <div class="dhead"><h2 id="gTitle">Hướng dẫn nhận vé</h2></div>
   <div class="body" id="gBody"></div>
-  <div class="dfoot"><button class="cta" type="button" data-go="#qua-cua-toi">Truy cập quà của tôi</button></div>
+  <div class="dfoot"><button class="cta" type="button" data-close>Đóng</button></div>
 </dialog>
+<button class="sound" id="soundBtn" type="button" aria-pressed="true" aria-label="Âm thanh" title="Bật/tắt âm thanh">
+  <svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+  <svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+</button>
 <div class="toast" id="toast" role="alert" popover="manual"></div>
 
 <script>
 (() => {
 "use strict";
 // Cấu hình chờ My Green cung cấp. Để trống thì trang hiện lời nhắc thay vì dẫn tới link giả.
-const MYGREEN_URL = "";
-const SUPPORT_CONTACT = "";
-const TURN_EXPIRY = "15/12/2026";
+// Link do server gắn qua env (window.MH_CONFIG): trống thì trang hiện lời nhắc thay vì dẫn tới link giả.
+const CFG = window.MH_CONFIG || {};
+const MYGREEN_URL = CFG.mygreenUrl || "";              // MYGREEN_URL: trang chủ My Green
+const MYGREEN_DONATE_URL = CFG.mygreenDonateUrl || ""; // MYGREEN_DONATE_URL: deeplink màn "Dự án Quỹ cộng đồng"
+const CITY = {
+  hcm: { name: "TP. Hồ Chí Minh", title: "tại TP. Hồ Chí Minh", art: "HỒ CHÍ MINH", date: "20/12/2026",
+    venue: "Vạn Phúc City, TP. Hồ Chí Minh.", link: "https://vticket.com.vn/doive/concert-sao-nhap-ngu-day-3" },
+  hn: { name: "TP. Hà Nội", title: "tại Hà Nội", art: "HÀ NỘI", date: "02/01/2027",
+    venue: "Sân vận động Mỹ Đình, TP. Hà Nội.", link: "https://vticket.com.vn/doive/concert-sao-nhap-ngu-day-4" }
+};
 
 const $ = id => document.getElementById(id);
 const IMG = {
-  ticket: "/asset/elements/ve_sao_nhap_ngu_512.png", clover: "/asset/elements/co bon la_64.png",
+  ticket: "/asset/elements/ve_sao_nhap_ngu_512.png", hn: "/asset/elements/ve_ha_noi_512.png", hcm: "/asset/elements/ve_ho_chi_minh_512.png",
+  clover: "/asset/elements/co bon la_64.png", leaf: "/asset/elements/leaf_128.png",
   gsm: "/asset/partner-icons/green-sm/green-sm-256w.png", be: "/asset/partner-icons/be/be-256w.png",
   wm: "/asset/partner-icons/winmart/winmart-256w.png"
 };
-// 12 ô gameplay mới: 2 vé + 10 lời chúc. Vị trí và nhãn do API quyết định.
+// 8 ô theo ảnh vòng quay: ô 0 (trên) vé TP.HCM, ô 4 (dưới) vé Hà Nội, còn lại lời chúc. Nhãn do API quyết định.
 let SLOTS = [];
-const imgOf = id => id === "concert_ticket" ? IMG.ticket : IMG.clover;
+const SEG = () => 360 / (SLOTS.length || 8);
+const cityOfLabel = t => /hồ chí minh|hcm/i.test(t || "") ? "hcm" : /hà nội/i.test(t || "") ? "hn" : null;
+const slotAt = pos => SLOTS.find(s => s.position === pos);
+// Phân biệt vé theo địa điểm: nhãn quà (có địa điểm) hoặc ô đã trúng
+function cityOf(g) {
+  if (!g || g.prizeId !== "concert_ticket") return null;
+  return cityOfLabel(g.label) || (Number.isInteger(g.slotPosition) ? cityOfLabel(slotAt(g.slotPosition)?.label) : null);
+}
+const giftTitle = g => { const c = cityOf(g); return c ? "01 cặp vé Concert Sao Nhập Ngũ 2026 " + CITY[c].title : g.label; };
+// Ảnh vé theo thành phố (ảnh đã in tên thành phố); vé không rõ thành phố dùng ảnh vé chung
+const ticketImg = city => IMG[city] || IMG.ticket;
+const voucherImgOf = id => ({ voucher_50k: IMG.gsm, voucher_100k: IMG.wm, voucher_be_50k: IMG.be })[id] || null;
+const imgOf = id => id === "concert_ticket" ? IMG.ticket : (voucherImgOf(id) || IMG.clover);
+const slotImg = s => s.kind === "voucher" ? (s.icon ? `/asset/voucher-icons/${s.icon}.svg` : voucherImgOf(s.prizeId) || IMG.clover) : null;
 const isLocal = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 const mock = isLocal && new URLSearchParams(location.search).has("mock");
 // phase: loading | ready | nosession | error
-const S = { phase: "loading", userId: "", turns: 0, gifts: [], spinning: false, seq: 0, greenPoints: 0, happySessions: [], hhLoaded: false, giftsAll: null };
+const S = { phase: "loading", userId: "", turns: 0, gifts: [], spinning: false, seq: 0, greenPoints: 0, giftsAll: null };
 
 const pad = n => String(n).padStart(2, "0");
 const day = iso => {
@@ -422,45 +483,148 @@ function el(tag, props, ...kids) {
   return e;
 }
 
+function toSlot(x, i) {
+  const ticket = x.kind === "ticket";
+  return { ...x, position: Number.isInteger(x.position) ? x.position : i, id: ticket ? "concert_ticket" : null,
+    city: ticket ? cityOfLabel(x.label) : null }; // không đoán địa điểm khi nhãn ô không ghi
+}
+const defaultSlots = () => Array.from({ length: 8 }, (_, i) => toSlot({ position: i, kind: i % 4 === 0 ? "ticket" : "blessing",
+  label: i === 0 ? "01 cặp vé Concert Sao Nhập Ngũ 2026 tại TP. Hồ Chí Minh" : i === 4 ? "01 cặp vé Concert Sao Nhập Ngũ 2026 tại Hà Nội" : "Chúc bạn một ngày xanh!" }, i));
 async function loadWheelConfig() {
-  if (mock) {
-    SLOTS = Array.from({length: 12}, (_, i) => ({position:i, kind:i===0||i===6?"ticket":"blessing", label:i===0||i===6?"01 cặp vé Concert Sao Nhập Ngũ 2026":"Lời chúc xanh "+(i+1), blessingId:"blessing_"+i}));
-    drawWheel(); return;
+  if (!mock) {
+    try { const r = await api("/v1/wheel", { cache: "no-store" }); if (r.status === 200) SLOTS = (r.body.slots || []).slice().sort((a, b) => a.position - b.position).map(toSlot); } catch (_) {}
   }
-  try { const r = await api("/v1/wheel", {cache:"no-store"}); if (r.status === 200) SLOTS = (r.body.slots || []).map(x => ({...x, id:x.kind==="ticket"?"concert_ticket":null, img:x.kind==="ticket"?IMG.ticket:IMG.clover, text:x.kind==="ticket"?"01 cặp vé\nconcert":"Lời chúc\nxanh", fill:x.kind==="ticket"?"dark":"mint", cls:x.kind==="ticket"?"ticket dark":"clover"})); } catch(_) {}
-  if (!SLOTS.length) SLOTS = Array.from({length: 12}, (_, i) => ({position:i, kind:i===0||i===6?"ticket":"blessing", label:"Lời chúc", id:i===0||i===6?"concert_ticket":null, img:i===0||i===6?IMG.ticket:IMG.clover, text:i===0||i===6?"01 cặp vé\nconcert":"Lời chúc\nxanh", fill:i===0||i===6?"dark":"mint", cls:i===0||i===6?"ticket dark":"clover"}));
+  if (!SLOTS.length) SLOTS = defaultSlots();
   drawWheel();
 }
 
-/* ── Vẽ vòng quay ── */
+/* ── Vẽ vòng quay: ảnh nền 8 ô + hình từng ô (không chữ trong ô) ── */
 function drawWheel() {
-  const seg = 360 / SLOTS.length;
-  const pt = (r, deg) => { const a = (deg - 90) * Math.PI / 180; return (200 + r * Math.cos(a)).toFixed(2) + " " + (200 + r * Math.sin(a)).toFixed(2); };
-  const slices = SLOTS.map((s, i) => `<path d="M200 200L${pt(181, i * seg - seg / 2)}A181 181 0 0 1 ${pt(181, i * seg + seg / 2)}Z" fill="url(#f-${s.fill || (s.kind==="ticket"?"dark":"mint")})" stroke="#fff7c0" stroke-width="1.5"/>`).join("");
-  const grad = (n, a, b) => `<radialGradient id="f-${n}" gradientUnits="userSpaceOnUse" cx="200" cy="200" r="181"><stop offset=".15" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient>`;
-  const bulbs = Array.from({ length: 32 }, (_, i) => { const [x, y] = pt(189.5, i * 11.25 + 5.625).split(" "); return `<circle cx="${x}" cy="${y}" r="4.2" fill="#fffbe0" filter="url(#glow)"/>`; }).join("");
-  $("my-lucky").innerHTML = `<div class="disc"><svg viewBox="0 0 400 400"><defs>${grad("dark", "#1f9a2d", "#08611b")}${grad("gold", "#ffe645", "#ffc60a")}${grad("mint", "#c8f5b4", "#e6f9d8")}</defs>${slices}</svg></div>
-    <svg viewBox="0 0 400 400"><defs><linearGradient id="rim" x2="0" y2="1"><stop stop-color="#ffe571"/><stop offset=".5" stop-color="#f9b918"/><stop offset="1" stop-color="#ffd94d"/></linearGradient>
-    <filter id="glow" x="-100%" y="-100%" width="300%" height="300%"><feDropShadow dx="0" dy="0" stdDeviation="2" flood-color="#fff3a0"/></filter></defs>
-    <circle cx="200" cy="200" r="189.5" fill="none" stroke="url(#rim)" stroke-width="20"/><circle cx="200" cy="200" r="180" fill="none" stroke="#d98a00" stroke-width="2"/><circle cx="200" cy="200" r="199" fill="none" stroke="#e79a09" stroke-width="2"/><g class="bulbs">${bulbs}</g></svg><div class="hub"></div>`;
+  const seg = SEG();
+  // Vẽ bằng SVG để 8 ô chia đều tuyệt đối; viền + đèn đứng yên, chỉ đĩa (ô + hình) quay
+  const pt = (r, deg) => { const t = (deg - 90) * Math.PI / 180; return [(200 + r * Math.cos(t)).toFixed(2), (200 + r * Math.sin(t)).toFixed(2)]; };
+  const R0 = 181;
+  const fillOf = (s, i) => s.kind === "ticket" ? "dark" : s.kind === "voucher" ? "cream" : i % 4 === 2 ? "mint" : "cream";
+  const slices = SLOTS.map((s, i) => { const [x1, y1] = pt(R0, i * seg - seg / 2), [x2, y2] = pt(R0, i * seg + seg / 2);
+    return `<path d="M200 200L${x1} ${y1}A${R0} ${R0} 0 0 1 ${x2} ${y2}Z" fill="url(#w-${fillOf(s, i)})"/>`; }).join("");
+  const lines = SLOTS.map((_, i) => { const [x, y] = pt(R0, i * seg - seg / 2); return `<path d="M200 200L${x} ${y}" stroke="#ffffff" stroke-opacity=".55" stroke-width="1.2"/>`; }).join("");
+  const rg = (id, a, b) => `<radialGradient id="w-${id}" gradientUnits="userSpaceOnUse" cx="200" cy="200" r="${R0}"><stop offset=".2" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient>`;
+  const disc = el("div", { className: "disc" });
+  disc.style.setProperty("--tk", Math.min(1, Math.tan(seg / 2 * Math.PI / 180) / Math.tan(22.5 * Math.PI / 180)).toFixed(3));
+  disc.innerHTML = `<svg viewBox="0 0 400 400" aria-hidden="true"><defs>${rg("dark", "#1d7449", "#0f4a31")}${rg("cream", "#fbfaf4", "#ebe8d8")}${rg("mint", "#d3f2dd", "#b3e0c3")}
+    <radialGradient id="w-shade" gradientUnits="userSpaceOnUse" cx="200" cy="200" r="${R0}"><stop offset=".82" stop-color="#0b3a20" stop-opacity="0"/><stop offset="1" stop-color="#0b3a20" stop-opacity=".22"/></radialGradient></defs>
+    ${slices}${lines}<circle cx="200" cy="200" r="${R0}" fill="url(#w-shade)"/></svg>`;
+  const bulbs = Array.from({ length: 16 }, (_, i) => { const [x, y] = pt(190, i * 22.5 + 11.25); return `<circle class="bulb" cx="${x}" cy="${y}" r="5" fill="url(#w-bulb)" filter="url(#w-glow)"/>`; }).join("");
+  const rim = el("div", { className: "rim" });
+  rim.innerHTML = `<svg viewBox="0 0 400 400" aria-hidden="true"><defs>
+    <linearGradient id="w-rim" x2="0" y2="1"><stop stop-color="#6cc35a"/><stop offset=".5" stop-color="#43a047"/><stop offset="1" stop-color="#2f8a3a"/></linearGradient>
+    <radialGradient id="w-bulb"><stop offset=".35" stop-color="#fffef4"/><stop offset="1" stop-color="#ffe9a3"/></radialGradient>
+    <filter id="w-glow" x="-150%" y="-150%" width="400%" height="400%"><feDropShadow dx="0" dy="0" stdDeviation="2.4" flood-color="#fff6c4"/></filter></defs>
+    <path fill="url(#w-rim)" fill-rule="evenodd" d="M200 1a199 199 0 1 0 .01 0ZM200 ${200 - R0}a${R0} ${R0} 0 1 0 .01 0Z"/>
+    <circle cx="200" cy="200" r="198.2" fill="none" stroke="#2a7a33" stroke-width="1.6"/>
+    <circle cx="200" cy="200" r="${R0 + 1}" fill="none" stroke="#1b5e2a" stroke-width="3"/>
+    <path d="M58 92A172 172 0 0 1 342 92" fill="none" stroke="#b6f0a0" stroke-opacity=".55" stroke-width="2.4" stroke-linecap="round" transform="translate(0 -14) scale(1 1)"/>
+    ${bulbs}</svg>`;
+  let leaf = 0;
   SLOTS.forEach((s, i) => {
-    const label = el("div", { className: "label " + (s.cls || "") }, el("img", { src: s.img || imgOf(s.id), alt: "" }));
-    (s.text || s.label || "").split("\n").forEach((t, n) => label.append(el(n && s.id ? "b" : "span", { textContent: t })));
-    label.style.setProperty("--i", i);
-    label.style.transform = `rotate(${i * seg}deg) translateY(calc(var(--w) * -.298)) rotate(${-i * seg}deg)`;
-    $("my-lucky").firstChild.append(label);
+    const ticket = s.kind === "ticket";
+    const a = i * seg;
+    if (ticket) {
+      // Vé theo thành phố; xoay ngược lại góc của đĩa để vé luôn đứng thẳng, kể cả lúc dừng ở dưới kim
+      const label = el("div", { className: "label ticket" }, el("img", { src: ticketImg(s.city), alt: "" }));
+      label.style.transform = `rotate(${a}deg) translateY(calc(var(--w) * -.325 * var(--tk, 1))) rotate(calc(${-a}deg - var(--rot, 0) * 1deg))`;
+      return disc.append(label);
+    }
+    if (s.kind === "voucher") {
+      // Icon voucher theo ô (icon từ /v1/wheel), dự phòng theo prize
+      const label = el("div", { className: "label clover" }, el("img", { src: slotImg(s), alt: "" }));
+      label.style.transform = `rotate(${a}deg) translateY(calc(var(--w) * -.28)) rotate(calc(${-a}deg - var(--rot, 0) * 1deg))`;
+      return disc.append(label);
+    }
+    const label = el("div", { className: "label clover" }, el("img", { src: leaf++ % 2 ? IMG.leaf : IMG.clover, alt: "" }));
+    label.style.transform = `rotate(${a}deg) translateY(calc(var(--w) * -.28)) rotate(calc(${-a}deg - var(--rot, 0) * 1deg))`;
+    disc.append(label);
   });
+  $("my-lucky").replaceChildren(disc, rim);
+  setAngle(angle);
 }
+
+/* ── Âm thanh: tạo bằng Web Audio (không cần file, không lo bản quyền) ──
+   Trình duyệt chỉ cho phát tiếng sau khi người dùng chạm vào trang, nên AudioContext được mở ở lần chạm đầu.
+   Tắt/bật tiếng bằng nút góc dưới phải, nhớ trong localStorage. */
+const SFX = (() => {
+  let ctx = null, master = null, lastTick = 0;
+  let on = true;
+  try { on = localStorage.getItem("mh_sound") !== "off"; } catch (_) {}
+  function ac() {
+    if (!ctx) {
+      const C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      ctx = new C(); master = ctx.createGain(); master.gain.value = .8; master.connect(ctx.destination);
+    }
+    if (ctx.state === "suspended") ctx.resume();
+    return ctx;
+  }
+  // Một nốt: tần số, thời điểm bắt đầu (giây, tính từ bây giờ), độ dài, kiểu sóng, âm lượng, trượt tần số
+  function tone(freq, at, dur, { type = "sine", vol = .2, slide = 0 } = {}) {
+    const c = ctx, t0 = c.currentTime + at;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t0);
+    if (slide) o.frequency.exponentialRampToValueAtTime(freq * slide, t0 + dur);
+    g.gain.setValueAtTime(.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + .012);
+    g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+    o.connect(g); g.connect(master);
+    o.start(t0); o.stop(t0 + dur + .03);
+  }
+  const ready = () => on && ac();
+  return {
+    unlock() { if (on) ac(); },
+    get on() { return on; },
+    set on(v) { on = v; try { localStorage.setItem("mh_sound", v ? "on" : "off"); } catch (_) {} if (v) ac(); },
+    start() { // bấm START: tiếng "vút" đi lên
+      if (!ready()) return;
+      tone(260, 0, .32, { type: "triangle", vol: .12, slide: 3 });
+      tone(520, .04, .28, { type: "sine", vol: .06, slide: 2.2 });
+    },
+    tick() { // vạch chia ô đi qua kim
+      if (!ready()) return;
+      const now = performance.now();
+      if (now - lastTick < 28) return; // quay rất nhanh thì không dồn tiếng
+      lastTick = now;
+      tone(1500, 0, .045, { type: "square", vol: .05, slide: .6 });
+    },
+    win() { // trúng vé: kèn 4 nốt đi lên + hợp âm + lấp lánh
+      if (!ready()) return;
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, i * .11, .32, { type: "triangle", vol: .16 }));
+      [1046.5, 1318.5, 1568].forEach(f => tone(f, .5, 1.1, { type: "sine", vol: .08 }));
+      for (let i = 0; i < 7; i++) tone(2000 + Math.random() * 1800, .62 + i * .09, .16, { type: "sine", vol: .05 });
+    },
+    blessing() { // ô lời chúc: chuông nhẹ 2 nốt
+      if (!ready()) return;
+      tone(783.99, 0, .5, { type: "sine", vol: .12 });
+      tone(1174.66, .16, .7, { type: "sine", vol: .09 });
+    }
+  };
+})();
+const soundBtn = $("soundBtn");
+soundBtn.setAttribute("aria-pressed", String(SFX.on));
+soundBtn.onclick = () => { SFX.on = !SFX.on; soundBtn.setAttribute("aria-pressed", String(SFX.on)); if (SFX.on) SFX.tick(); };
+document.addEventListener("pointerdown", () => SFX.unlock(), { once: true });
 
 /* ── Chuyển động ── */
 const wheel = $("my-lucky");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let angle = 0, cruising = false;
 const SPEED = .72; // độ/ms
+let lastSlot = 0;
 function setAngle(a) {
+  const slotNow = Math.floor((a + SEG() / 2) / SEG());
+  if (S.spinning && slotNow !== lastSlot) SFX.tick();
+  lastSlot = slotNow;
   angle = a;
   wheel.style.setProperty("--rot", (a % 360).toFixed(2));
-  const near = ((a + 22.5) % 45) / 45; // kim nảy khi vạch chia đi qua
+  const seg = SEG(), near = ((a + seg / 2) % seg) / seg; // kim nảy khi vạch chia đi qua
   $("pointer").style.setProperty("--tick", S.spinning && near < .3 ? -14 * (1 - near / .3) + "deg" : "0deg");
 }
 function cruise() {
@@ -500,10 +664,14 @@ function land(target, turns) {
     });
   });
 }
-const nearestSlot = () => SLOTS.length ? Math.ceil(angle / (360 / SLOTS.length)) * (360 / SLOTS.length) : 0;
-const slotAngle = i => SLOTS.length ? (360 - i * (360 / SLOTS.length)) % 360 : 0;
-function pickSlot(id) {
-  const c = SLOTS.map((s, i) => s.id === id ? i : -1).filter(i => i >= 0);
+// Góc dừng luôn là bội số của một ô, nên tâm ô trúng nằm đúng dưới kim (không lệch)
+const nearestSlot = () => Math.ceil(angle / SEG()) * SEG();
+const slotAngle = i => (360 - i * SEG()) % 360;
+// slotPosition của API là vị trí ô, đổi sang chỉ số ô đang vẽ
+const indexOfPosition = pos => SLOTS.findIndex(s => s.position === pos);
+function pickSlot(g) {
+  const city = cityOf(g);
+  const c = SLOTS.map((s, i) => (g.prizeId === "concert_ticket" ? s.kind === "ticket" && (!city || s.city === city) : s.kind !== "ticket") ? i : -1).filter(i => i >= 0);
   return c.length ? c[Math.floor(Math.random() * c.length)] : -1;
 }
 
@@ -523,10 +691,8 @@ async function refresh() {
   if (r.status === 200) Object.assign(S, { phase: "ready", userId: r.body.userId, turns: r.body.availableTurns, gifts: r.body.gifts || [], greenPoints: r.body.greenPoints ?? S.greenPoints ?? 0 });
   else if (r.status === 401 || r.status === 404) Object.assign(S, { phase: "nosession", turns: 0, gifts: [] });
   else if (S.phase !== "ready") S.phase = "error";
-  const opened = $("sheet").open && balance === null && canContribute() && !contributing;
   render();
-  if (opened) loadBalance();
-  if (gained > 0 && !contributing) {
+  if (gained > 0) {
     if (location.hash === "#doi-luot") go("");
     toast(`Bạn nhận thêm ${pad(gained)} lượt quay.`);
   }
@@ -534,10 +700,11 @@ async function refresh() {
 async function requestSpin() {
   if (mock) {
     await new Promise(r => setTimeout(r, 600));
-    const ticket = Math.random() < 2/12;
-    const prizeId = ticket ? "concert_ticket" : "try_again";
-    const label = ticket ? "01 cặp vé Concert Sao Nhập Ngũ 2026" : "Chúc bạn một ngày xanh!";
-    return { remaining: S.turns - 1, gift: { giftId: ticket ? "mock" + Date.now() : null, prizeId, label, code: ticket ? "MOCK-TEST" : null, blessing: ticket ? null : label, slotPosition: ticket ? 0 : 2, grantedAt: new Date().toISOString(), expiresAt: ticket ? "2026-12-15T00:00:00Z" : null } };
+    const params = new URLSearchParams(location.search);
+    const pos = params.has("win") ? (params.get("win") === "hn" ? 4 : 0) : Math.floor(Math.random() * SLOTS.length);
+    const slot = SLOTS[pos] || SLOTS[0], ticket = slot.kind === "ticket";
+    const label = ticket ? slot.label : "Chúc bạn một ngày xanh!";
+    return { remaining: S.turns - 1, gift: { giftId: ticket ? "mock" + Date.now() : null, prizeId: ticket ? "concert_ticket" : "try_again", label, code: null, blessing: ticket ? null : label, slotPosition: slot.position, grantedAt: new Date().toISOString(), expiresAt: null } };
   }
   let r;
   try {
@@ -572,42 +739,43 @@ async function spin() {
   go("");
   $("result").close();
   S.spinning = true; S.seq++;
+  SFX.start();
   render(); cruise();
   let out = null;
   try { out = await requestSpin(); } catch (e) { toast(e.message); }
   if (out) {
-    const i = Number.isInteger(out.gift.slotPosition) ? out.gift.slotPosition : pickSlot(out.gift.prizeId === "try_again" ? null : out.gift.prizeId);
+    let i = Number.isInteger(out.gift.slotPosition) && indexOfPosition(out.gift.slotPosition) >= 0 ? indexOfPosition(out.gift.slotPosition) : pickSlot(out.gift);
+    const isTicket = out.gift.prizeId === "concert_ticket";
+    if (i >= 0 && (SLOTS[i].kind === "ticket") !== isTicket) i = pickSlot(out.gift); // ô không khớp kết quả -> chọn ô đúng loại
     await land(i < 0 ? nearestSlot() : slotAngle(i), 3);
     S.turns = out.remaining;
     if (out.gift.giftId && !S.gifts.some(g => g.giftId === out.gift.giftId)) S.gifts = [...S.gifts, out.gift];
   } else await land(nearestSlot(), 1);
   S.spinning = false;
   render();
-  if (out) showResult(out.gift);
+  if (out) { showResult(out.gift); refresh(); }
 }
 
 /* ── Hiển thị ── */
 function render() {
-  const b = $("cta"), left = S.turns;
-  const [txt, label, on] = S.phase === "loading" ? ["Đang tải lượt quay…", "Săn quà ngay", false]
-    : S.spinning ? ["Chúc bạn may mắn!", "Đang quay…", false]
-    : S.phase === "nosession" ? ["Mở từ My Green để quay", "Xem cách tham gia", true]
-    : S.phase === "error" ? ["Chưa kết nối được", "Thử lại", true]
-    : left > 0 ? [`Bạn còn ${pad(left)} lượt quay`, "Săn quà ngay", true]
-    : ["Bạn còn 00 lượt quay", "Thêm lượt quay", true];
-  $("turns").textContent = txt;
-  b.textContent = label; b.disabled = !on; b.classList.toggle("long", label.length > 14);
-  b.classList.toggle("more", S.phase === "ready" && !S.spinning && left <= 0);
+  const left = S.turns;
+  const turns = $("turns");
+  if (S.phase === "loading") turns.textContent = "Đang tải lượt quay…";
+  else if (S.phase === "error") turns.textContent = "Chưa kết nối được · chạm START để thử lại";
+  else turns.replaceChildren("Bạn còn ", el("b", { textContent: pad(S.phase === "ready" ? left : 0) }), " lượt quay");
+  const b = $("startBtn");
+  b.disabled = S.phase === "loading" || S.spinning;
+  b.setAttribute("aria-label", S.spinning ? "Đang quay" : S.phase === "ready" && left > 0 ? "Quay ngay" : S.phase === "error" ? "Thử lại" : "Thêm lượt quay");
   $("plusBtn").disabled = S.spinning || S.phase === "loading";
   document.querySelectorAll(".nav button").forEach(n => n.disabled = S.spinning);
   $("backBtn").disabled = S.spinning; // không rời trang khi đang chờ kết quả
   $("giftCount").hidden = !S.gifts.length;
   $("giftCount").textContent = S.gifts.length;
-  renderGifts(); renderHappy();
+  renderGifts();
 }
 async function loadGifts() {
   if (S.phase !== "ready") return;
-  try { const r = await api("/v1/gifts", {cache:"no-store"}); if (r.status === 200) { S.giftsAll = r.body; S.turns = r.body.availableTurns ?? S.turns; S.gifts = r.body.gifts || S.gifts; render(); loadHappy(false); } } catch(_) {}
+  try { const r = await api("/v1/gifts", {cache:"no-store"}); if (r.status === 200) { S.giftsAll = r.body; S.turns = r.body.availableTurns ?? S.turns; S.gifts = r.body.gifts || S.gifts; render(); } } catch(_) {}
 }
 function renderGifts() {
   const out = [];
@@ -615,55 +783,64 @@ function renderGifts() {
     out.push(el("div", { className: "card empty", textContent: S.phase === "loading" ? "Đang tải quà của bạn…" : S.phase === "error" ? "Chưa tải được quà của bạn. Vui lòng thử lại sau." : "Vui lòng mở Money Hunter từ My Green để xem quà của bạn." }));
   } else {
     if (S.turns > 0) out.push(el("div", { className: "card gift" }, el("img", { src: "/asset/elements/money_hunter_256.png", alt: "" }),
-      el("div", {}, el("b", { textContent: `${pad(S.turns)} lượt chơi Money Hunter` }), el("small", { textContent: "Hạn sử dụng: " + TURN_EXPIRY }),
+      el("div", {}, el("b", { textContent: `${pad(S.turns)} lượt chơi Money Hunter` }), el("small", { textContent: "Bảo lưu đến khi chương trình kết thúc" }),
         el("div", { className: "acts" }, el("button", { type: "button", className: "mini solid", textContent: "Quay ngay", onclick: spin })))));
-    [...S.gifts].reverse().forEach(g => out.push(el("div", { className: "card gift" }, el("img", { src: imgOf(g.prizeId), alt: "" }),
-      el("div", {}, el("b", { textContent: g.label }), el("small", {}, "Mã nhận quà: ", el("code", { textContent: g.code })),
-        el("small", { textContent: "Nhận ngày: " + day(g.grantedAt) }), g.expiresAt ? el("small", { textContent: "Hạn sử dụng: " + day(g.expiresAt) }) : null,
-        el("div", { className: "acts" }, el("button", { type: "button", className: "mini", textContent: "Sao chép mã", onclick: () => copy(g.code) }),
-          el("button", { type: "button", className: "mini", textContent: "Cách nhận", onclick: () => openGuide(g) }))))));
+    [...S.gifts].reverse().forEach(g => out.push(el("div", { className: "card gift" }, el("img", { src: g.prizeId === "concert_ticket" ? ticketImg(cityOf(g)) : imgOf(g.prizeId), alt: "" }),
+      el("div", {}, el("b", { textContent: giftTitle(g) }),
+        el("small", { textContent: "Nhận ngày: " + day(g.grantedAt) }),
+        el("div", { className: "acts" }, el("button", { type: "button", className: "mini", textContent: "Cách nhận", onclick: () => openGuide(g) }))))));
     (S.giftsAll?.happyHour || []).forEach(g => out.push(el("div", { className:"card gift" }, el("img", { src:"/asset/elements/money_hunter_256.png", alt:"" }),
-      el("div", {}, el("b", { textContent: g.label + " · " + (g.sessionName || "") }), el("small", {}, "Mã voucher: ", el("code", { textContent:g.code || "" })), el("small", { textContent:"Nhận ngày: " + day(g.grantedAt) + " · Trạng thái: " + g.status }),
+      el("div", {}, el("b", { textContent: g.label + " · " + (g.sessionName || "") }), el("small", {}, "Mã voucher: ", el("code", { textContent:g.code || "" })), el("small", { textContent:"Nhận ngày: " + day(g.grantedAt) + " · " + ({ granted: "Đã nhận", used: "Đã sử dụng", revoked: "Đã thu hồi" }[g.status] || g.status) }),
         el("div", { className:"acts" }, el("button", { type:"button", className:"mini", textContent:"Sao chép mã", onclick:()=>copy(g.code) }))))));
-    const blessingCount = (S.giftsAll?.blessings || []).length;
-    if (blessingCount) out.push(el("div", { className:"card" }, el("b", { textContent:"Lời chúc đã nhận: " + blessingCount }), el("p", { textContent:(S.giftsAll.blessings[0]?.label || "Lời chúc") })));
     if (!S.gifts.length && !(S.giftsAll?.happyHour || []).length) out.push(el("div", { className: "card empty" }, el("img", { src: "/asset/elements/mascot_chu_mo_512.png", alt: "" }), el("p", { textContent: "Bạn chưa có quà nào. Quà trúng thưởng sẽ được lưu tại đây." })));
   }
   $("paneGifts").replaceChildren(...out);
 }
 function showResult(g) {
-  const win = SLOTS.some(s => s.id && s.id === g.prizeId) || !!g.code;
+  const win = g.prizeId === "concert_ticket" || !!g.code;
+  const city = cityOf(g);
   $("rTitle").textContent = win ? "Chúc mừng bạn!" : "Chúc bạn may mắn lần sau";
   $("rStars").hidden = !win;
-  $("rArt").src = imgOf(g.prizeId);
+  $("rArt").src = win ? (city ? ticketImg(city) : (voucherImgOf(g.prizeId) || IMG.clover)) : IMG.clover;
   $("rArt").className = "art" + (win ? "" : " icon");
+  $("rArt").alt = city ? "Vé Sao Nhập Ngũ Concert " + CITY[city].name : "";
   $("rLead").textContent = win ? "Bạn đã trúng" : "Lời chúc dành cho bạn";
-  $("rName").textContent = win ? g.label : (g.blessing || g.label || "Chúc bạn may mắn ở lượt quay tiếp theo!");
-  $("rBox").style.display = g.code ? "" : "none";
-  $("rCode").textContent = g.code || "";
-  $("rCopy").onclick = () => copy(g.code);
-  $("rNote").textContent = !win ? "" : mock ? "Chế độ kiểm thử, mã không có giá trị." : "Quà tặng đã được lưu tại mục Quà của tôi.";
-  $("rMain").textContent = win ? "Hướng dẫn nhận quà" : "Quà của tôi";
+  $("rName").textContent = win ? giftTitle(g) : (g.blessing || g.label || "Chúc bạn may mắn ở lượt quay tiếp theo!");
+  $("rNote").textContent = win ? "Quà tặng đã được lưu tại mục Quà của tôi." : "";
+  $("rMain").textContent = win ? "Hướng dẫn nhận vé" : "Quà của tôi";
   $("rMain").onclick = () => { $("result").close(); if (win) openGuide(g); else go("#qua-cua-toi"); };
   $("rMore").textContent = S.turns > 0 ? `Quay tiếp (còn ${pad(S.turns)} lượt)` : "Thêm lượt quay";
   $("rMore").onclick = () => { if (S.turns > 0) return spin(); $("result").close(); go("#doi-luot"); };
   go("");
   $("result").showModal();
+  if (win) SFX.win(); else SFX.blessing();
   if (win && !reduced) burst();
 }
 let guideGift = null;
 function openGuide(g) { guideGift = g; go("#huong-dan"); }
 function renderGuide() {
-  const g = guideGift, ticket = g.prizeId === "concert_ticket";
-  const steps = ticket
-    ? ["Mã vé điện tử được gửi qua SMS đến số điện thoại đăng ký Viettel Money.", "Kích hoạt mã vé theo hướng dẫn trong tin nhắn.", "Sử dụng vé điện tử đã kích hoạt để tham dự concert."]
-    : ["Sao chép mã voucher của bạn.", "Sử dụng mã theo điều kiện áp dụng của đối tác.", "Tra cứu lại mã tại Quà của tôi trong thời hạn hiệu lực."];
-  const notes = ["Vui lòng bảo mật mã quà tặng.", ...(g.expiresAt ? ["Hạn sử dụng mã: " + day(g.expiresAt) + "."] : []),
-    (ticket ? "Nếu chưa nhận được SMS, " : "Nếu cần hỗ trợ, ") + "vui lòng liên hệ " + (SUPPORT_CONTACT || "đầu mối hỗ trợ chương trình trên My Green") + "."];
+  const g = guideGift, city = cityOf(g);
+  // Box 1 theo thành phố của vé; vé cũ không rõ thành phố thì hiện cả hai
+  const cityInfo = c => el("ul", { className: "info-list city" },
+    city ? null : el("li", {}, el("b", { textContent: "Vé " + CITY[c].name })),
+    el("li", { textContent: "- Ngày tổ chức: " + CITY[c].date }),
+    el("li", { textContent: "- Địa điểm tổ chức: " + CITY[c].venue }),
+    el("li", {}, "- Truy cập đường link sau để nhận vé: ", el("a", { href: CITY[c].link, target: "_blank", rel: "noopener noreferrer", textContent: CITY[c].link })));
+  const steps = [
+    ["Nhận mã đổi vé", "Trong vòng 03 ngày kể từ khi trúng thưởng, khách hàng nhận mã đổi vé qua SMS từ Alias “VTMONEY” gửi đến số điện thoại đã đăng ký Viettel Money."],
+    ["Truy cập trang đổi vé", "Tại mục “Quà của tôi” trên My Green, khách hàng nhấn vào đường dẫn đổi vé được cung cấp. Sau khi truy cập, khách hàng nhập số điện thoại và mã OTP để xác thực thông tin."],
+    ["Nhập mã đổi vé và nhận vé concert", "Nhập mã đổi vé đã nhận qua SMS và làm theo hướng dẫn trên trang đổi vé để nhận vé concert điện tử."]];
+  const notes = [
+    "Khách hàng có trách nhiệm bảo mật mã đổi vé và không chia sẻ cho người khác.",
+    "Thời hạn đổi vé: Trước ngày 19/12/2026 (TP.HCM) và trước ngày 01/01/2027 (Hà Nội).",
+    "Trường hợp không nhận được mã đổi vé hoặc gặp khó khăn trong quá trình đổi vé, khách hàng liên hệ qua Fanpage chính thức của Viettel Money để được hỗ trợ."];
   $("gBody").replaceChildren(
-    el("div", { className: "card" }, el("b", { textContent: g.label }), el("p", {}, "Mã: ", el("b", { textContent: g.code })), el("button", { type: "button", className: "mini", textContent: "Sao chép mã", onclick: () => copy(g.code) })),
-    el("div", { className: "card" }, el("ol", { className: "steps" }, ...steps.map(t => el("li", { textContent: t })))),
-    el("div", { className: "card" }, el("h3", { textContent: "Lưu ý" }), el("ul", {}, ...notes.map(t => el("li", { textContent: t })))));
+    el("div", { className: "card" }, el("h3", { textContent: "Thông tin giải thưởng" }), ...(city ? [city] : ["hn", "hcm"]).map(cityInfo)),
+    el("div", { className: "card" }, el("h3", { textContent: "Cách nhận vé" }),
+      el("ol", { className: "steps" }, ...steps.map(([t, d]) => el("li", {}, el("b", { className: "st", textContent: t }), d))),
+      el("p", {}, el("b", { textContent: "Lưu ý:" })),
+      el("ul", {}, ...notes.map(t => el("li", { textContent: t }))),
+      el("p", {}, "Hotline hỗ trợ: ", el("b", { textContent: "1800 9000" }), " (miễn phí).")));
 }
 function burst() {
   for (let i = 0; i < 46; i++) {
@@ -689,134 +866,21 @@ function toast(msg) {
   toastTimer = setTimeout(() => { if (t.hidePopover) t.hidePopover(); else t.textContent = ""; }, 4200);
 }
 
-/* ── Happy Hour ── */
-function hhStatusText(s) { return {open:"Đang mở — săn ngay!", upcoming:"Sắp mở", ended:"Đã kết thúc hôm nay", sold_out:"Đã hết quota hôm nay", claimed:"Bạn đã săn phiên này hôm nay", disabled:"Phiên đang tắt"}[s.status] || s.status; }
-async function loadHappy(renderOnly = true) {
-  if (S.phase !== "ready" && S.phase !== "loading") return;
-  try {
-    const r = await api("/v1/happy-hours", {cache:"no-store"});
-    if (r.status === 200) { S.happySessions = r.body.sessions || []; S.turns = r.body.availableTurns; S.greenPoints = r.body.greenPoints; S.hhLoaded = true; }
-  } catch(_) {}
-  renderHappy();
-}
-function renderHappy() {
-  const list = $("hhList"); if (!list) return;
-  $("hhPoints").textContent = S.greenPoints ?? 0; $("hhTurns").textContent = S.turns;
-  $("hhSummary").textContent = S.phase !== "ready" ? "Vui lòng mở Money Hunter từ My Green để săn Happy Hour." : S.hhLoaded ? `Hôm nay có ${S.happySessions.length} phiên Happy Hour` : "Đang tải phiên Happy Hour…";
-  const nodes = S.happySessions.map(sess => {
-    const enoughPoints = (S.greenPoints || 0) >= sess.minGreenPoints;
-    const enoughTurns = S.turns >= sess.costTurns;
-    const canClaim = sess.status === "open" && enoughPoints && enoughTurns;
-    const btn = el("button", {type:"button", className:"hh-claim", disabled: !canClaim, textContent: sess.status === "claimed" ? "Đã săn phiên này" : sess.claimedByMe ? "Đã săn phiên này" : canClaim ? `Săn quà · tốn ${sess.costTurns} lượt` : sess.status === "open" ? (!enoughPoints ? "Chưa đủ Điểm Xanh" : "Chưa đủ lượt quay") : "Săn quà"});
-    btn.onclick = () => claimHappy(sess.sessionId);
-    return el("article", {className:"hh-card"}, el("h3", {textContent:sess.name}), el("p", {textContent:sess.voucherLabel + (sess.voucherAmount ? " · " + sess.voucherAmount : "")}),
-      el("div", {className:"hh-meta"}, el("span", {}, "Giờ: ", el("b", {textContent:sess.startTime + "–" + sess.endTime})), el("span", {}, "Quota hôm nay: ", el("b", {textContent:`${sess.remainingToday}/${sess.quota}`})), el("span", {}, "Điều kiện: ", el("b", {textContent:`từ ${sess.minGreenPoints} Điểm Xanh`})), el("span", {}, "Chi phí: ", el("b", {textContent:sess.costTurns + " lượt quay"}))),
-      el("p", {className:"hh-status", textContent: hhStatusText(sess) + (sess.status==="open" && !enoughPoints ? ` (Bạn có ${S.greenPoints}, cần ${sess.minGreenPoints})` : "") + (sess.status==="open" && enoughPoints && !enoughTurns ? ` (Bạn còn ${S.turns} lượt, cần ${sess.costTurns})` : "")}), btn);
-  });
-  list.replaceChildren(...nodes);
-}
-async function claimHappy(sessionId) {
-  if (mock) { toast("Mock: đã săn Happy Hour."); return; }
-  const r = await api(`/v1/happy-hours/${encodeURIComponent(sessionId)}/claim`, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({userId:S.userId})});
-  if (r.status === 200) { S.turns = r.body.remainingTurns; toast("Săn thành công! Mã: " + r.body.claim.code); await Promise.all([loadHappy(), loadGifts(), refresh()]); return; }
-  toast(r.body.error || "Không săn được Happy Hour.");
-  await loadHappy();
-}
-function selectMainTab(which) {
-  $("paneWheel").hidden = which !== "wheel"; $("paneHappy").hidden = which !== "happy";
-  $("tabWheel").setAttribute("aria-selected", String(which === "wheel"));
-  $("tabHappy").setAttribute("aria-selected", String(which === "happy"));
-  $("tabMine").setAttribute("aria-selected", String(which === "mine"));
-  if (which === "happy") loadHappy(); if (which === "mine") loadGifts();
-}
-$("tabWheel").addEventListener("click", () => selectMainTab("wheel"));
-$("tabHappy").addEventListener("click", () => selectMainTab("happy"));
-$("tabMine").addEventListener("click", () => selectMainTab("mine"));
-
-// tabs auto countdown refresh
-setInterval(() => { if (!$("paneHappy").hidden) loadHappy(); }, 30000);
-
-/* ── Đổi lượt quay ──
-   Đóng góp ngay trong sheet, theo môi trường:
-   1. My Green gắn window.MoneyHunterHost = { getPoints(), contribute(points) } (đều trả Promise) trước khi mở trang:
-      contribute trừ điểm và backend My Green gọi /v1/trigger; trang chỉ đọc lại /v1/session.
-   2. localhost: điểm giả lập riêng từng user, lưu ở server (/v1/demo/*; production trả 404).
-   3. Còn lại: dẫn về My Green. Không đặt khóa đối tác thật ở đây, vì ai cũng đọc được và tự cộng lượt. */
-const host = () => window.MoneyHunterHost;
-const canContribute = () => S.phase === "ready" && !!(host() || isLocal);
-const MIN_POINTS = 100; // thể lệ: mỗi lượt đóng góp từ 100 điểm
-let points = MIN_POINTS, balance = null, demoBalance = 900, contributing = false;
-async function demoPoints() {
-  const r = await api("/v1/demo/points", { cache: "no-store" });
-  if (r.status !== 200) throw new Error(r.body.error);
-  return r.body.points;
-}
-async function loadBalance() {
-  balance = null;
-  renderSheet();
-  if (!canContribute()) return;
-  try { balance = host() ? Number(await host().getPoints()) || 0 : mock ? demoBalance : await demoPoints(); }
-  catch (_) { toast("Chưa tải được số Điểm Xanh. Vui lòng thử lại."); }
-  renderSheet();
-}
-function renderSheet() {
-  const on = canContribute(), poor = balance !== null && balance < MIN_POINTS;
-  $("sAmount").hidden = $("sBalance").hidden = !on;
-  const err = !on || balance === null || balance < MIN_POINTS ? ""
-    : points < MIN_POINTS ? `Nhập tối thiểu ${MIN_POINTS} điểm.`
-    : points > balance ? `Bạn chỉ có ${balance} điểm.` : "";
-  const input = $("sPoints"), shown = points ? String(points) : "";
-  if (input.value !== shown) input.value = shown;
-  input.disabled = contributing || balance === null;
-  input.setAttribute("aria-invalid", !!err);
-  $("sError").hidden = !err;
-  $("sError").textContent = err;
-  $("sMinus").disabled = contributing || balance === null || points <= MIN_POINTS;
-  $("sPlus").disabled = contributing || balance === null || points >= balance;
-  $("sBalance").replaceChildren(...(balance === null ? ["Đang tải Điểm Xanh…"] : ["Bạn có ", el("b", { textContent: balance + " Điểm Xanh" }), host() ? "" : " (giả lập)"]));
-  $("sSubmit").textContent = !on ? "Đóng góp tại My Green" : contributing ? "Đang đóng góp…" : poor ? "Tích thêm Điểm Xanh" : "Đóng góp ngay";
-  $("sSubmit").disabled = on && (contributing || balance === null || !!err);
-}
-async function contribute(n) {
-  if (host()) return host().contribute(n);
-  if (mock) { S.turns += 1; demoBalance -= n; return; }
-  const r = await api("/v1/demo/contribute", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ points: n }) });
-  if (r.status !== 200) throw new Error(r.body.error);
-}
-function step(d) { // đưa về khoảng hợp lệ nếu đang gõ dở số ngoài khoảng
-  points = Math.max(MIN_POINTS, Math.min(balance, points + d));
-  renderSheet();
-}
-$("sMinus").onclick = () => step(-1);
-$("sPlus").onclick = () => step(1);
-$("sPoints").oninput = e => { points = Number(e.target.value.replace(/[^0-9]/g, "")); renderSheet(); };
-$("sPoints").onfocus = e => e.target.select();
-$("sPoints").onkeydown = e => {
-  if (e.key === "Enter") e.target.blur();
-  else if ((e.key === "ArrowUp" || e.key === "ArrowDown") && balance !== null && balance >= MIN_POINTS) { e.preventDefault(); step(e.key === "ArrowUp" ? 1 : -1); }
-};
-$("sSubmit").onclick = async () => {
-  if (!canContribute() || (balance !== null && balance < MIN_POINTS)) return openMyGreen();
-  if (contributing || balance === null || points < MIN_POINTS || points > balance || !$("sheet").open) return;
-  contributing = true;
-  S.seq++; // bỏ kết quả refresh cũ đang chờ
-  renderSheet();
-  let ok = false;
-  try { await contribute(points); ok = true; } catch (_) {}
-  contributing = false;
-  await refresh(); // số lượt luôn lấy theo server
-  if (!ok) {
-    toast("Chưa xác nhận được đóng góp. Vui lòng kiểm tra số lượt trước khi thử lại.");
-    if ($("sheet").open) loadBalance();
-    return;
-  }
-  if (location.hash === "#doi-luot") go("");
-  toast("Đóng góp thành công! Bạn nhận 01 lượt quay.");
-};
+/* ── Thêm lượt quay ──
+   Không đóng góp trong trang: hộp #doi-luot chỉ hướng dẫn và chuyển về My Green.
+   Lượt mới do backend My Green cộng qua /v1/trigger; trang tự đọc lại /v1/session khi khách quay lại. */
 function openMyGreen() {
-  if (MYGREEN_URL) location.href = MYGREEN_URL;
-  else toast("Vui lòng quay lại ứng dụng My Green để thực hiện giao dịch và đóng góp Điểm Xanh.");
+  if (MYGREEN_URL) return void (location.href = MYGREEN_URL);
+  toast("Vui lòng quay lại ứng dụng My Green để thực hiện giao dịch.");
 }
+// Nút "Đóng góp ngay": mở thẳng màn Dự án Quỹ cộng đồng của My Green
+function openDonate() {
+  const url = MYGREEN_DONATE_URL || MYGREEN_URL;
+  if (url) return void (location.href = url);
+  go("");
+  toast("Vui lòng mở My Green, vào “Đóng góp” > Dự án Quỹ cộng đồng để nhận thêm lượt quay.");
+}
+$("sDonate").onclick = openDonate;
 
 /* ── Điều hướng: #doi-luot, #the-le, #qua-cua-toi, #huong-dan (nút Back của webview hoạt động) ── */
 function go(hash) {
@@ -831,7 +895,6 @@ function route() {
   const want = h === "#huong-dan" ? "guide" : h === "#doi-luot" ? "sheet" : h === "#the-le" || h === "#qua-cua-toi" ? "info" : "";
   ["guide", "info", "sheet"].forEach(id => { if (id !== want && $(id).open) $(id).close(); });
   if (want === "guide") renderGuide();
-  if (want === "sheet" && !$("sheet").open) { points = MIN_POINTS; loadBalance(); }
   if (want === "info") {
     const gifts = h === "#qua-cua-toi";
     $("paneGifts").hidden = !gifts;
@@ -851,7 +914,7 @@ document.addEventListener("click", e => {
   else openMyGreen();
 });
 ["info", "guide", "sheet"].forEach(id => $(id).addEventListener("cancel", e => { e.preventDefault(); go(""); }));
-$("cta").onclick = () => {
+$("startBtn").onclick = () => {
   if (S.phase === "error") { S.phase = "loading"; render(); return refresh(); }
   if (S.phase === "ready") return S.turns > 0 ? spin() : go("#doi-luot");
   go("#the-le");

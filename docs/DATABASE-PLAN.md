@@ -95,7 +95,7 @@ Dữ liệu ban đầu: giữ nguyên `prizeId` của API.
 
 | prize_id | Kho | Tối đa/thuê bao |
 |---|---|---|
-| `concert_ticket` | 500 cặp | 2 |
+| `concert_ticket` | 400 cặp (225 HN + 175 HCM) | không giới hạn |
 | `voucher_50k` (Green SM) | 100 | 1 |
 | `voucher_100k` (WinMart) | 100 | 1 |
 | `voucher_be_50k` | 100 | 1 |

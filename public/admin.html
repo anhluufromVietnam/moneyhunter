@@ -181,10 +181,10 @@ a{color:var(--g);font-weight:700}
 
     <section class="panel" data-pane="wheelcfg" hidden>
       <h2>Vòng quay &amp; kho vé</h2>
-      <p style="color:var(--mut)">Vòng quay 12 ô: 2 ô vé + 10 ô lời chúc. Khi kho vé Concert hết số cặp hoặc hết mã vé thật, ô vé tự thành lời chúc khi quay.</p>
+      <p style="color:var(--mut)">Vòng quay 8 ô: 2 ô vé (TP.HCM 130 cặp, Hà Nội 270 cặp) + 6 ô lời chúc. Mã vé chỉ hiện ở trang admin; khách nhận mã qua SMS.</p>
       <div id="wheelInfo"></div>
       <div id="wheelSlots"></div>
-      <p style="color:var(--mut)">Kho vé Concert dùng lại bảng <code>prizes/prize_codes</code> hiện có: nạp mã vé bằng <code>npm run codes:import -- concert_ticket path/to/codes.txt</code>. User thắng vé vẫn có giới hạn <code>max_per_user</code> của prize concert_ticket.</p>
+      <p style="color:var(--mut)">Kho vé Concert dùng lại bảng <code>prizes/prize_codes</code> hiện có: nạp mã vé bằng <code>npm run codes:import -- concert_ticket path/to/codes.txt</code>. Luật phát vé (cột trong bảng <code>prizes</code>, đổi bằng SQL): mỗi lượt <b>1%</b> trúng (<code>win_rate</code>), tối đa <b>50 cặp/ngày</b> giờ VN (<code>daily_limit</code>), mỗi khách <b>1 lần</b> (<code>max_per_user</code>). Kho từng thành phố nằm ở cột <code>stock_total</code>/<code>stock_used</code> của bảng <code>wheel_slots</code>; khi trúng, thành phố được chọn theo số vé còn lại. Không trúng / hết quota / hết kho / hết mã thì kim dừng ở ô lời chúc. Trọng số ô chỉ dùng để chọn ô trong cùng loại.</p>
     </section>
 
     <section class="panel" data-pane="usergifts" hidden>
@@ -379,8 +379,10 @@ async function loadHappyAdmin(){
 async function loadWheelAdmin(){
   try{
     const w=await api("/api/admin/wheel");
-    $("wheelInfo").replaceChildren(el("p",{},el("b",{textContent:`Kho vé Concert: còn ${num(w.ticketStock.remaining)}/${num(w.ticketStock.total)} cặp (đã dùng ${num(w.ticketStock.used)})`})));
-    $("wheelSlots").replaceChildren(...w.slots.map(s=>el("div",{className:"item"},el("div",{},el("b",{textContent:`Ô ${s.position}: ${s.kind==="ticket"?"VÉ":"LỜI CHÚC"}`}),el("small",{textContent:s.label})),el("span",{className:"tag",textContent:"weight "+s.weight}))));
+    const tr=w.ticketRules;
+    $("wheelInfo").replaceChildren(el("p",{},el("b",{textContent:`Kho vé Concert: còn ${num(w.ticketStock.remaining)}/${num(w.ticketStock.total)} cặp (đã dùng ${num(w.ticketStock.used)})`})),
+      tr?el("p",{textContent:`Luật: ${(tr.winRate*100).toLocaleString("vi-VN")}% mỗi lượt · tối đa ${tr.dailyLimit??"∞"} cặp/ngày (hôm nay đã phát ${tr.grantedToday}) · mỗi khách ${tr.maxPerUser??"∞"} lần`}):null);
+    $("wheelSlots").replaceChildren(...w.slots.map(s=>el("div",{className:"item"},el("div",{},el("b",{textContent:`Ô ${s.position}: ${s.kind==="ticket"?"VÉ":"LỜI CHÚC"}`}),el("small",{textContent:s.label})),el("span",{className:"tag",textContent:s.kind==="ticket"&&s.stockTotal!=null?`kho ${num(s.stockTotal-s.stockUsed)}/${num(s.stockTotal)} cặp`:"weight "+s.weight}))));
   }catch(e){$("wheelInfo").replaceChildren(el("p",{className:"err",textContent:e.message}))}
 }
 async function loadUserGiftsAdmin(){

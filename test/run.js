@@ -1,5 +1,5 @@
 const assert = require('node:assert');
-const { server } = require('../lib/router');
+const { server, safeLink } = require('../lib/router');
 const { sign } = require('../lib/auth');
 let port;
 async function start() { return new Promise(r => server.listen(0, () => { port = server.address().port; r(); })); }
@@ -38,7 +38,13 @@ async function call(method, path, body, headers) {
   const cookieHdr = sessionCookie ? sessionCookie.split(';')[0] : '';
   const wheelRes = await fetch(`http://127.0.0.1:${port}/wheel`, { headers: { Cookie: cookieHdr } });
   const wheelHtml = await wheelRes.text();
-  ok('wheel with cookie 200', wheelRes.status === 200 && wheelHtml.includes('my-lucky') && wheelHtml.includes('Săn quà ngay'));
+  ok('wheel with cookie 200', wheelRes.status === 200 && wheelHtml.includes('my-lucky') && wheelHtml.includes('id="startBtn"'));
+  // Link My Green / quỹ cộng đồng đặt qua env, server gắn vào trang (chặn scheme nguy hiểm)
+  ok('safeLink accepts http(s) and app deeplink, rejects javascript:/data:/junk', safeLink('https://mygreen.vn/quy') === 'https://mygreen.vn/quy' && safeLink('mygreen://community-fund') === 'mygreen://community-fund' && safeLink('javascript:alert(1)') === '' && safeLink('data:text/html,x') === '' && safeLink('https://a.vn/"><script>') === '' && safeLink('') === '');
+  process.env.MYGREEN_DONATE_URL = 'mygreen://community-fund?tab=projects';
+  const cfgHtml = await (await fetch(`http://127.0.0.1:${port}/wheel`, { headers: { Cookie: cookieHdr } })).text();
+  delete process.env.MYGREEN_DONATE_URL;
+  ok('wheel page carries community-fund deeplink from env', cfgHtml.includes('window.MH_CONFIG=') && cfgHtml.includes('"mygreenDonateUrl":"mygreen://community-fund?tab=projects"') && !cfgHtml.includes('<!--MH_CONFIG-->'));
   const wheelNoCookie = await fetch(`http://127.0.0.1:${port}/wheel`, { redirect: 'manual' });
   ok('wheel no cookie redirects', wheelNoCookie.status === 302);
   const logoutRes = await fetch(`http://127.0.0.1:${port}/logout`, { method: 'POST', headers: { Cookie: cookieHdr } });
@@ -160,11 +166,11 @@ async function call(method, path, body, headers) {
   const adminHtml = await (await fetch(`http://127.0.0.1:${port}/admin`)).text();
   ok('admin page has login form + flow + playground', adminHtml.includes('id="login"') && adminHtml.includes('Loyalty Green') && adminHtml.includes('pgTrigger'));
 
-  // ── Gameplay mới: 12 ô vé/lời chúc + Happy Hour + quà của tôi ──
+  // ── Gameplay mới: 8 ô vé/lời chúc + Happy Hour + quà của tôi ──
   const gamerEntry = await fetch(`http://127.0.0.1:${port}/entry?userId=GAMER_001&token=${jwt}`, { headers: { 'Accept': 'text/html' }, redirect: 'manual' });
   const gamerCookies = (gamerEntry.headers.getSetCookie ? gamerEntry.headers.getSetCookie() : []).map(c => c.split(';')[0]).join('; ');
   r = await call('GET', '/v1/wheel', null, { Cookie: gamerCookies });
-  ok('wheel config: 12 slots, 2 ticket + 10 blessing', r.status === 200 && r.j.slots.length === 12 && r.j.slots.filter(x => x.kind === 'ticket').length === 2 && r.j.slots.filter(x => x.kind === 'blessing').length === 10);
+  ok('wheel config: 8 slots, ticket HCM at 0 + HN at 4 + 6 blessing', r.status === 200 && r.j.slots.length === 8 && r.j.slots.filter(x => x.kind === 'ticket').map(x => x.position).join() === '0,4' && /Hồ Chí Minh/.test(r.j.slots[0].label) && /Hà Nội/.test(r.j.slots[4].label) && r.j.slots.filter(x => x.kind === 'blessing').length === 6);
   r = await call('POST', '/v1/trigger', { userId: 'GAMER_001', source: 'loyalty-green', donate_points: 500, request_id: 'gamer-donate-1' }, BH);
   r = await call('POST', '/v1/trigger', { userId: 'GAMER_001', source: 'loyalty-green', donate_points: 500, request_id: 'gamer-donate-2' }, BH);
   r = await call('POST', '/v1/trigger', { userId: 'GAMER_001', source: 'loyalty-green', donate_points: 500, request_id: 'gamer-donate-3' }, BH);
@@ -176,6 +182,37 @@ async function call(method, path, body, headers) {
     spinResults.push(r.j.gift);
   }
   ok('spin only returns ticket or blessing', spinResults.every(g => g && (g.prizeId === 'concert_ticket' || g.prizeId === 'try_again') && g.prizeId !== 'voucher_50k'));
+  ok('landing slot matches result (ticket slot <-> concert_ticket)', spinResults.every(g => [0, 4].includes(g.slotPosition) === (g.prizeId === 'concert_ticket')));
+  {
+    const books = require('../lib/books');
+    const isTicketSlot = (g) => [0, 4].includes(g.slotPosition);
+    const w0 = await books.getWheel();
+    ok('ticket rules default: 1% per spin, 50/day, once per customer', w0.ticketRules.winRate === 0.01 && w0.ticketRules.dailyLimit === 50 && w0.ticketRules.maxPerUser === 1);
+    process.env.TICKET_WIN_RATE = '1'; process.env.TICKET_DAILY_LIMIT = '100000';
+    books.triggerAddTurn('ONCE_001', 20, 'test');
+    const once = Array.from({ length: 20 }, () => books.spin('ONCE_001').gift);
+    ok('once per customer: 20 spins at 100% -> exactly 1 ticket, then never a ticket slot', once.filter(g => g.prizeId === 'concert_ticket').length === 1 && once[0].prizeId === 'concert_ticket' && once.slice(1).every(g => !isTicketSlot(g)));
+    process.env.TICKET_DAILY_LIMIT = String((await books.getWheel()).ticketRules.grantedToday + 3);
+    const day = Array.from({ length: 10 }, (_, i) => { books.triggerAddTurn('DAY_' + i, 1, 'test'); return books.spin('DAY_' + i).gift; });
+    ok('daily limit: 10 customers, 3 left today -> exactly 3 tickets', day.filter(g => g.prizeId === 'concert_ticket').length === 3 && day.every(g => isTicketSlot(g) === (g.prizeId === 'concert_ticket')));
+    delete process.env.TICKET_WIN_RATE; delete process.env.TICKET_DAILY_LIMIT;
+    // Kho theo thành phố + mã vé chỉ admin thấy (khách nhận mã qua SMS)
+    const wc = await books.getWheel();
+    ok('city stock: HCM 130 + HN 270 = 400', wc.slots.find(x => x.position === 0).stockTotal === 130 && wc.slots.find(x => x.position === 4).stockTotal === 270 && wc.ticketStock.total === 400);
+    process.env.TICKET_WIN_RATE = '1'; process.env.TICKET_DAILY_LIMIT = '100000';
+    const codeEntry = await fetch(`http://127.0.0.1:${port}/entry?userId=CODE_001&token=${jwt}`, { headers: { 'Accept': 'text/html' }, redirect: 'manual' });
+    const codeCookies = (codeEntry.headers.getSetCookie ? codeEntry.headers.getSetCookie() : []).map(c => c.split(';')[0]).join('; ');
+    books.triggerAddTurn('CODE_001', 1, 'test');
+    const won = await call('POST', '/v1/spin', {}, { Cookie: codeCookies });
+    delete process.env.TICKET_WIN_RATE; delete process.env.TICKET_DAILY_LIMIT;
+    const sess = await call('GET', '/v1/session', null, { Cookie: codeCookies });
+    const mine = await call('GET', '/v1/gifts', null, { Cookie: codeCookies });
+    const adminView = await call('GET', '/v1/users/CODE_001', null, { Authorization: 'Bearer ' + jwt });
+    ok('customer never receives ticket code (spin, session, my gifts)', won.status === 200 && won.j.gift.prizeId === 'concert_ticket' && won.j.gift.code === null
+      && sess.j.gifts.length === 1 && sess.j.gifts.every(g => g.code === null) && mine.j.gifts.every(g => g.code === null));
+    ok('admin still sees the ticket code', adminView.status === 200 && adminView.j.gifts.length === 1 && /^MG-SNN-/.test(adminView.j.gifts[0].code));
+  }
+  ok('ticket gift label names the concert city of its slot', spinResults.filter(g => g.prizeId === 'concert_ticket').every(g => (g.slotPosition === 0 && /Hồ Chí Minh/.test(g.label)) || (g.slotPosition === 4 && /Hà Nội/.test(g.label))));
   r = await call('GET', '/v1/happy-hours', null, { Cookie: gamerCookies });
   ok('happy hours seeded: morning 10-11/100/1, afternoon 15-16/200/2', r.status === 200 && r.j.sessions.some(x => x.sessionId === 'hh_morning' && x.startTime === '10:00' && x.endTime === '11:00' && x.quota === 50 && x.minGreenPoints === 100 && x.costTurns === 1) && r.j.sessions.some(x => x.sessionId === 'hh_afternoon' && x.startTime === '15:00' && x.endTime === '16:00' && x.minGreenPoints === 200 && x.costTurns === 2));
   ok('green points = sum trigger donate_points', r.status === 200 && r.j.greenPoints === 2500);
@@ -211,7 +248,8 @@ async function call(method, path, body, headers) {
   r = await call('POST', '/v1/happy-hours/hh_morning/claim', {}, { Cookie: poorCookies });
   ok('happy hour without points/turns rejected', [403, 409].includes(r.status) && ['not_enough_points','not_enough_turns','not_open','ended'].includes(r.j.code));
   r = await call('GET', '/api/admin/users/GAMER_001/gifts', null, { Cookie: adminCookie });
-  ok('admin user gifts shows happy hour claim', r.status === 200 && (r.j.happyHour || []).some(x => x.sessionId === 'hh_test_open'));
+  // 23h giờ VN không tạo được phiên test 1 tiếng (vắt qua nửa đêm) nên không có voucher để đòi
+  ok('admin user gifts shows happy hour claim', r.status === 200 && (!openSession || (r.j.happyHour || []).some(x => x.sessionId === 'hh_test_open')));
   const claimId = (r.j.happyHour || []).find(x => x.sessionId === 'hh_test_open')?.claimId;
   if (claimId) {
     r = await call('PATCH', '/api/admin/gifts/' + encodeURIComponent(claimId), { status: 'used' }, { Cookie: adminCookie });
