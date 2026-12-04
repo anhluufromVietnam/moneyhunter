@@ -44,7 +44,7 @@ export const options = {
     'http_req_duration{endpoint:trigger}': ['p(95)<800'],
     'http_req_duration{endpoint:deeplink}': ['p(95)<800'],
     
-    'http_req_failed{endpoint:healthz}': ['rate<0'],
+    'http_req_failed{endpoint:healthz}': ['rate<0.001'],
     'http_req_failed{endpoint:entry}': ['rate<0.01'],
     'http_req_failed{endpoint:session}': ['rate<0.01'],
     'http_req_failed{endpoint:spin}': ['rate<0.01'],
