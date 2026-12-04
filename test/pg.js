@@ -126,6 +126,26 @@ const all = (n, fn) => Promise.all(Array.from({ length: n }, (_, i) => fn(i)));
   ok('demo points: 350 -> 3 contributions', r6.filter((r) => !r.error).length === 3 && (await s.getDemoPoints('pts')) === 50 && (await s.getUser('pts')).turns === 4);
   ok('demo points are per user', (await s.getDemoPoints('crash')) === 0 && (await s.demoContribute('crash', 100)).status === 409);
 
+  // Voucher đã bỏ khỏi vòng quay (migration 012): vòng quay đúng 8 ô, không ô nào kind 'voucher'
+  ok('wheel back to 8 slots, no voucher slots', (await s.getWheel()).slots.length === 8 && (await s.getWheel()).slots.every((x) => x.kind !== 'voucher'));
+  ok('updateWheelSlot: rejects position 12', !!(await s.updateWheelSlot(12, { label: 'x' })).error);
+
+  // Config voucher Happy Hour (migration 012): label + icon + prize map, chỉnh qua admin API
+  const hhv = await s.listHappyHourVouchers();
+  ok('HH vouchers: 3 config rows with icon + prizeId + maxPerUser 1', hhv.length === 3 && hhv.every((v) => v.icon && v.prizeId && v.maxPerUser === 1));
+  ok('HH vouchers: patch label + icon works', (await s.updateHappyHourVoucher('green_sm', { label: 'Voucher HH test', icon: 'voucher-test' })).vouchers.find((v) => v.voucherId === 'green_sm').label === 'Voucher HH test');
+  ok('HH vouchers: rejects unknown voucher id', !!(await s.updateHappyHourVoucher('nope', { label: 'x' })).error);
+
+  // Kiểm chứng luồng spin generic vẫn enforce max_per_user=1 theo prize cho voucher (slot tạm, xoá ngay)
+  await q("INSERT INTO wheel_slots (position, kind, label, icon, prize_id, weight, stock_total, stock_used) VALUES (11, 'voucher', 'Voucher tạm', 'voucher-greensm', 'voucher_50k', 60, 100, 0)");
+  await q("UPDATE prizes SET win_rate = 1 WHERE prize_id = 'voucher_50k'");
+  await s.triggerAddTurn('vou', 1);
+  ok('voucher spin: win_rate 1 -> voucher_50k gift with code', ((await s.spin('vou')).gift || {}).prizeId === 'voucher_50k');
+  await s.triggerAddTurn('vou', 1);
+  ok('voucher max_per_user=1: 2nd spin falls through to blessing', !((await s.spin('vou')).gift || {}).code);
+  await q("UPDATE prizes SET win_rate = 0 WHERE prize_id = 'voucher_50k'");
+  await q('DELETE FROM wheel_slots WHERE position = 11');
+
   ok('ledger is append-only', await throws(() => q('UPDATE turn_ledger SET delta = 9')) && await throws(() => q('DELETE FROM turn_ledger')));
   ok('adjust cannot go negative', !!(await s.adjustTurns('crash', -5)).error);
   ok('bad input rejected, no crash', !!(await s.triggerAddTurn('a\0b', 1)).error && !!(await s.triggerAddTurn('x', 3e9)).error && !!(await s.triggerAddTurn('x', 0)).error && (await s.spin(5)).status === 404);

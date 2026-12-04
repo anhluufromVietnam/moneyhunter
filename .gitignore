@@ -15,3 +15,9 @@ dump.rdb
 Thumbs.db
 .idea/
 .vscode/
+# test/load output + tool caches + Office lock files
+results/
+junit.xml
+summary.json
+.impeccable/
+~$*

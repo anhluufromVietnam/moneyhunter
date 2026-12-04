@@ -105,8 +105,9 @@ Giữ nguyên hành vi cũ: `/v1/demo/points`, `/v1/demo/contribute` theo cookie
 | `GET /v1/happy-hours` | session cookie | `{userId, availableTurns, greenPoints, date, now, sessions[]}`; trạng thái: `open/upcoming/ended/sold_out/claimed/disabled` |
 | `POST /v1/happy-hours/:sessionId/claim` | session/admin | Claim atomic. Lỗi: `not_open`/`ended`/`session_disabled`/`sold_out`/`already_claimed` (409), `not_enough_points` (403), `not_enough_turns` (409). Thành công trả `claim.code`, `remainingTurns` (đã trừ đúng `costTurns`) |
 | `GET /v1/gifts` | session cookie | `{gifts[] (wheel), happyHour[] (claim), blessings[]}` của đúng user trong cookie |
-| `GET/PATCH /api/admin/wheel` · `PATCH /api/admin/wheel/slots/:position` | admin | Xem/sửa 12 ô (`kind/label/blessingId/weight`) |
+| `GET/PATCH /api/admin/wheel` · `PATCH /api/admin/wheel/slots/:position` | admin | Xem/sửa 8 ô (`kind/label/blessingId/weight/icon/prizeId`) |
 | `GET/POST /api/admin/happy-hours` · `PATCH/DELETE /api/admin/happy-hours/:id` | admin | CRUD phiên (`sessionId,name,startTime,endTime,quota,minGreenPoints,costTurns,voucherLabel,voucherAmount,codePrefix,active`); DELETE = tắt |
+| `GET/PATCH /api/admin/happy-hours/vouchers[/:voucherId]` | admin | Config voucher Happy Hour tách riêng vé concert: `label/icon/prizeId/maxPerUser/weight/active` (prize map không đổi qua PATCH) |
 | `POST/GET /api/admin/happy-hours/codes` | admin | Nhập kho mã (`{sessionId?, codes[]|codesText}`); mã phiên trước → mã chung → tự sinh theo `code_prefix` khi kho trống |
 | `GET /api/admin/users/:userId/gifts` | admin | Quà của từng user (vé + Happy Hour + lời chúc) |
 | `PATCH /api/admin/gifts/:claimId` | admin | `{status:"used"|"revoked"|"granted"}` cho voucher Happy Hour |
@@ -118,7 +119,7 @@ Quà của tôi dùng chung `GET /v1/gifts`: user chỉ thấy quà của chính
 - `GET /entry?userId=&token=` (luồng JWT cũ): token phải có `userId` trùng, hoặc là JWT admin; server cấp phiên riêng cho user (không dùng thẳng JWT gửi lên). JSON trả về không còn `payload` và mã vé (`code: null`).
 - `POST /v1/spin`: khách quay bằng phiên của chính mình. Admin quay hộ (JWT admin + `userId`) chỉ dùng được ngoài production. Ngoài thời gian chương trình → `403 program_not_started` / `program_ended`.
 - `GET /v1/session`: không còn `greenPoints`; thêm `program: {status: upcoming|active|ended, start, end}`.
-- `GET /v1/wheel` (người chơi): chỉ còn `slots[{position, kind, label}]`; `ticketStock`, `ticketRules`, trọng số chỉ trả cho admin.
+- `GET /v1/wheel` (người chơi): chỉ còn `slots[{position, kind, label, icon, prizeId}]`; `ticketStock`, `ticketRules`, trọng số chỉ trả cho admin.
 - Happy Hour tắt hẳn: `GET /v1/happy-hours` và claim trả `410 {"code":"happy_hour_disabled"}` (bật lại bằng `HAPPY_HOUR_ENABLED=1`).
 - Admin: `GET /api/admin/winners.csv[?sms_status=pending|sent|failed]` (CSV UTF-8 cho bên gửi SMS: gift_id, user_id, thành phố, mã vé, thời điểm trúng, hạn đổi vé, trạng thái SMS) và `POST /api/admin/winners/sms {giftIds, status}`.
 - Quà vé có `city` (`hn`/`hcm`) và hạn đổi theo thành phố: TP.HCM 19/12/2026 00:00, Hà Nội 01/01/2027 00:00 (giờ VN).

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect x="28" y="28" width="456" height="456" rx="64" fill="#ffd200"/>
+  <rect x="28" y="28" width="456" height="456" rx="64" fill="none" stroke="#1a1a1a" stroke-opacity=".55" stroke-width="14"/>
+  <circle cx="256" cy="212" r="64" fill="#1a1a1a"/>
+  <path d="M224 212l24 24 48-52" fill="none" stroke="#ffd200" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="256" y="366" font-family="Arial, Helvetica, sans-serif" font-size="72" font-weight="bold" fill="#1a1a1a" text-anchor="middle">be</text>
+  <text x="256" y="416" font-family="Arial, Helvetica, sans-serif" font-size="40" font-weight="bold" fill="#1a1a1a" text-anchor="middle">transport</text>
+</svg>
