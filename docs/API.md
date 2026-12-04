@@ -105,8 +105,9 @@ Giữ nguyên hành vi cũ: `/v1/demo/points`, `/v1/demo/contribute` theo cookie
 | `GET /v1/happy-hours` | session cookie | `{userId, availableTurns, greenPoints, date, now, sessions[]}`; trạng thái: `open/upcoming/ended/sold_out/claimed/disabled` |
 | `POST /v1/happy-hours/:sessionId/claim` | session/admin | Claim atomic. Lỗi: `not_open`/`ended`/`session_disabled`/`sold_out`/`already_claimed` (409), `not_enough_points` (403), `not_enough_turns` (409). Thành công trả `claim.code`, `remainingTurns` (đã trừ đúng `costTurns`) |
 | `GET /v1/gifts` | session cookie | `{gifts[] (wheel), happyHour[] (claim), blessings[]}` của đúng user trong cookie |
-| `GET/PATCH /api/admin/wheel` · `PATCH /api/admin/wheel/slots/:position` | admin | Xem/sửa 12 ô (`kind/label/blessingId/weight/icon/prizeId`) |
+| `GET/PATCH /api/admin/wheel` · `PATCH /api/admin/wheel/slots/:position` | admin | Xem/sửa 8 ô (`kind/label/blessingId/weight/icon/prizeId`) |
 | `GET/POST /api/admin/happy-hours` · `PATCH/DELETE /api/admin/happy-hours/:id` | admin | CRUD phiên (`sessionId,name,startTime,endTime,quota,minGreenPoints,costTurns,voucherLabel,voucherAmount,codePrefix,active`); DELETE = tắt |
+| `GET/PATCH /api/admin/happy-hours/vouchers[/:voucherId]` | admin | Config voucher Happy Hour tách riêng vé concert: `label/icon/prizeId/maxPerUser/weight/active` (prize map không đổi qua PATCH) |
 | `POST/GET /api/admin/happy-hours/codes` | admin | Nhập kho mã (`{sessionId?, codes[]|codesText}`); mã phiên trước → mã chung → tự sinh theo `code_prefix` khi kho trống |
 | `GET /api/admin/users/:userId/gifts` | admin | Quà của từng user (vé + Happy Hour + lời chúc) |
 | `PATCH /api/admin/gifts/:claimId` | admin | `{status:"used"|"revoked"|"granted"}` cho voucher Happy Hour |

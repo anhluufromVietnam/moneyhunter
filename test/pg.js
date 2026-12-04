@@ -18,9 +18,6 @@ const all = (n, fn) => Promise.all(Array.from({ length: n }, (_, i) => fn(i)));
   await q('DROP SCHEMA public CASCADE'); await q('CREATE SCHEMA public');
   ok('migrate applies', (await migrate(admin)).length >= 2);
   ok('migrate idempotent', (await migrate(admin)).length === 0);
-  // Migration 011 bật voucher slot (win_rate 0.01) — tắt về 0 cho các test cũ giữ nguyên kỳ vọng;
-  // các test voucher riêng ở phần sau bật lại có kiểm soát.
-  await q("UPDATE prizes SET win_rate = 0 WHERE prize_id IN ('voucher_50k', 'voucher_100k', 'voucher_be_50k')");
   const s = createStore(url, { codeMode: 'generate', max: 20 });
   const only = (id) => q('UPDATE prizes SET weight = CASE WHEN prize_id = $1 THEN 1 ELSE 0 END', [id]);
   const stock = (id, n) => q('UPDATE prizes SET stock_total = $2 WHERE prize_id = $1', [id, n]);
@@ -129,19 +126,25 @@ const all = (n, fn) => Promise.all(Array.from({ length: n }, (_, i) => fn(i)));
   ok('demo points: 350 -> 3 contributions', r6.filter((r) => !r.error).length === 3 && (await s.getDemoPoints('pts')) === 50 && (await s.getUser('pts')).turns === 4);
   ok('demo points are per user', (await s.getDemoPoints('crash')) === 0 && (await s.demoContribute('crash', 100)).status === 409);
 
-  // Ô voucher (migration 011): trúng theo win_rate riêng của prize, độc lập với vé concert
+  // Voucher đã bỏ khỏi vòng quay (migration 012): vòng quay đúng 8 ô, không ô nào kind 'voucher'
+  ok('wheel back to 8 slots, no voucher slots', (await s.getWheel()).slots.length === 8 && (await s.getWheel()).slots.every((x) => x.kind !== 'voucher'));
+  ok('updateWheelSlot: rejects position 12', !!(await s.updateWheelSlot(12, { label: 'x' })).error);
+
+  // Config voucher Happy Hour (migration 012): label + icon + prize map, chỉnh qua admin API
+  const hhv = await s.listHappyHourVouchers();
+  ok('HH vouchers: 3 config rows with icon + prizeId + maxPerUser 1', hhv.length === 3 && hhv.every((v) => v.icon && v.prizeId && v.maxPerUser === 1));
+  ok('HH vouchers: patch label + icon works', (await s.updateHappyHourVoucher('green_sm', { label: 'Voucher HH test', icon: 'voucher-test' })).vouchers.find((v) => v.voucherId === 'green_sm').label === 'Voucher HH test');
+  ok('HH vouchers: rejects unknown voucher id', !!(await s.updateHappyHourVoucher('nope', { label: 'x' })).error);
+
+  // Kiểm chứng luồng spin generic vẫn enforce max_per_user=1 theo prize cho voucher (slot tạm, xoá ngay)
+  await q("INSERT INTO wheel_slots (position, kind, label, icon, prize_id, weight, stock_total, stock_used) VALUES (11, 'voucher', 'Voucher tạm', 'voucher-greensm', 'voucher_50k', 60, 100, 0)");
   await q("UPDATE prizes SET win_rate = 1 WHERE prize_id = 'voucher_50k'");
   await s.triggerAddTurn('vou', 1);
-  const rv = await s.spin('vou');
-  ok('voucher slot: win_rate 1 -> voucher_50k gift with code', rv.gift && rv.gift.prizeId === 'voucher_50k' && !!rv.gift.code);
-  ok('voucher label comes from the slot', /Green SM/.test(rv.gift.label || ''));
+  ok('voucher spin: win_rate 1 -> voucher_50k gift with code', ((await s.spin('vou')).gift || {}).prizeId === 'voucher_50k');
   await s.triggerAddTurn('vou', 1);
-  ok('voucher max_per_user=1: 2nd spin misses voucher slot', !((await s.spin('vou')).gift || {}).code);
-  ok('wheel has 3 voucher slots with icon + prizeId', (await s.getWheel()).slots.filter((x) => x.kind === 'voucher' && x.icon && x.prizeId).length === 3);
-  ok('updateWheelSlot: patch icon of slot 8', (await s.updateWheelSlot(8, { icon: 'voucher-test' })).slots.find((x) => x.position === 8).icon === 'voucher-test');
-  ok('updateWheelSlot: rejects position 12', !!(await s.updateWheelSlot(12, { label: 'x' })).error);
-  ok('updateWheelSlot: rejects unknown prize', !!(await s.updateWheelSlot(10, { prizeId: 'nope' })).error);
+  ok('voucher max_per_user=1: 2nd spin falls through to blessing', !((await s.spin('vou')).gift || {}).code);
   await q("UPDATE prizes SET win_rate = 0 WHERE prize_id = 'voucher_50k'");
+  await q('DELETE FROM wheel_slots WHERE position = 11');
 
   ok('ledger is append-only', await throws(() => q('UPDATE turn_ledger SET delta = 9')) && await throws(() => q('DELETE FROM turn_ledger')));
   ok('adjust cannot go negative', !!(await s.adjustTurns('crash', -5)).error);
@@ -159,8 +162,6 @@ const all = (n, fn) => Promise.all(Array.from({ length: n }, (_, i) => fn(i)));
   // Trả DB về trạng thái mới để chạy test API
   await q('DROP SCHEMA public CASCADE'); await q('CREATE SCHEMA public');
   await migrate(admin);
-  // Migration 011 lại bật voucher win_rate 0.01 trên schema mới — tắt lần nữa cho khối seedDemo
-  await q("UPDATE prizes SET win_rate = 0 WHERE prize_id IN ('voucher_50k', 'voucher_100k', 'voucher_be_50k')");
   const s3 = createStore(url); await s3.seedDemo(); await s3.seedDemo();
   ok('seedDemo idempotent', (await s3.getUser('USR_001')).turns === 2);
   await s3.close(); await admin.end();
