@@ -464,7 +464,9 @@ function cityOf(g) {
 const giftTitle = g => { const c = cityOf(g); return c ? "01 cặp vé Concert Sao Nhập Ngũ 2026 " + CITY[c].title : g.label; };
 // Ảnh vé theo thành phố (ảnh đã in tên thành phố); vé không rõ thành phố dùng ảnh vé chung
 const ticketImg = city => IMG[city] || IMG.ticket;
-const imgOf = id => id === "concert_ticket" ? IMG.ticket : IMG.clover;
+const voucherImgOf = id => ({ voucher_50k: IMG.gsm, voucher_100k: IMG.wm, voucher_be_50k: IMG.be })[id] || null;
+const imgOf = id => id === "concert_ticket" ? IMG.ticket : (voucherImgOf(id) || IMG.clover);
+const slotImg = s => s.kind === "voucher" ? (s.icon ? `/asset/voucher-icons/${s.icon}.svg` : voucherImgOf(s.prizeId) || IMG.clover) : null;
 const isLocal = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 const mock = isLocal && new URLSearchParams(location.search).has("mock");
 // phase: loading | ready | nosession | error
@@ -505,7 +507,7 @@ function drawWheel() {
   // Vẽ bằng SVG để 8 ô chia đều tuyệt đối; viền + đèn đứng yên, chỉ đĩa (ô + hình) quay
   const pt = (r, deg) => { const t = (deg - 90) * Math.PI / 180; return [(200 + r * Math.cos(t)).toFixed(2), (200 + r * Math.sin(t)).toFixed(2)]; };
   const R0 = 181;
-  const fillOf = (s, i) => s.kind === "ticket" ? "dark" : i % 4 === 2 ? "mint" : "cream";
+  const fillOf = (s, i) => s.kind === "ticket" ? "dark" : s.kind === "voucher" ? "cream" : i % 4 === 2 ? "mint" : "cream";
   const slices = SLOTS.map((s, i) => { const [x1, y1] = pt(R0, i * seg - seg / 2), [x2, y2] = pt(R0, i * seg + seg / 2);
     return `<path d="M200 200L${x1} ${y1}A${R0} ${R0} 0 0 1 ${x2} ${y2}Z" fill="url(#w-${fillOf(s, i)})"/>`; }).join("");
   const lines = SLOTS.map((_, i) => { const [x, y] = pt(R0, i * seg - seg / 2); return `<path d="M200 200L${x} ${y}" stroke="#ffffff" stroke-opacity=".55" stroke-width="1.2"/>`; }).join("");
@@ -534,6 +536,12 @@ function drawWheel() {
       // Vé theo thành phố; xoay ngược lại góc của đĩa để vé luôn đứng thẳng, kể cả lúc dừng ở dưới kim
       const label = el("div", { className: "label ticket" }, el("img", { src: ticketImg(s.city), alt: "" }));
       label.style.transform = `rotate(${a}deg) translateY(calc(var(--w) * -.325 * var(--tk, 1))) rotate(calc(${-a}deg - var(--rot, 0) * 1deg))`;
+      return disc.append(label);
+    }
+    if (s.kind === "voucher") {
+      // Icon voucher theo ô (icon từ /v1/wheel), dự phòng theo prize
+      const label = el("div", { className: "label clover" }, el("img", { src: slotImg(s), alt: "" }));
+      label.style.transform = `rotate(${a}deg) translateY(calc(var(--w) * -.28)) rotate(calc(${-a}deg - var(--rot, 0) * 1deg))`;
       return disc.append(label);
     }
     const label = el("div", { className: "label clover" }, el("img", { src: leaf++ % 2 ? IMG.leaf : IMG.clover, alt: "" }));
@@ -802,7 +810,7 @@ function showResult(g) {
   const city = cityOf(g);
   $("rTitle").textContent = win ? "Chúc mừng bạn!" : "Chúc bạn may mắn lần sau";
   $("rStars").hidden = !win;
-  $("rArt").src = win ? ticketImg(city) : IMG.clover;
+  $("rArt").src = win ? (city ? ticketImg(city) : (voucherImgOf(g.prizeId) || IMG.clover)) : IMG.clover;
   $("rArt").className = "art" + (win ? "" : " icon");
   $("rArt").alt = city ? "Vé Sao Nhập Ngũ Concert " + CITY[city].name : "";
   $("rLead").textContent = win ? "Bạn đã trúng" : "Lời chúc dành cho bạn";

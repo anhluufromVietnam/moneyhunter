@@ -126,6 +126,20 @@ const all = (n, fn) => Promise.all(Array.from({ length: n }, (_, i) => fn(i)));
   ok('demo points: 350 -> 3 contributions', r6.filter((r) => !r.error).length === 3 && (await s.getDemoPoints('pts')) === 50 && (await s.getUser('pts')).turns === 4);
   ok('demo points are per user', (await s.getDemoPoints('crash')) === 0 && (await s.demoContribute('crash', 100)).status === 409);
 
+  // Ô voucher (migration 011): trúng theo win_rate riêng của prize, độc lập với vé concert
+  await q("UPDATE prizes SET win_rate = 1 WHERE prize_id = 'voucher_50k'");
+  await s.triggerAddTurn('vou', 1);
+  const rv = await s.spin('vou');
+  ok('voucher slot: win_rate 1 -> voucher_50k gift with code', rv.gift && rv.gift.prizeId === 'voucher_50k' && !!rv.gift.code);
+  ok('voucher label comes from the slot', /Green SM/.test(rv.gift.label || ''));
+  await s.triggerAddTurn('vou', 1);
+  ok('voucher max_per_user=1: 2nd spin misses voucher slot', !((await s.spin('vou')).gift || {}).code);
+  ok('wheel has 3 voucher slots with icon + prizeId', (await s.getWheel()).slots.filter((x) => x.kind === 'voucher' && x.icon && x.prizeId).length === 3);
+  ok('updateWheelSlot: patch icon of slot 8', (await s.updateWheelSlot(8, { icon: 'voucher-test' })).slots.find((x) => x.position === 8).icon === 'voucher-test');
+  ok('updateWheelSlot: rejects position 12', !!(await s.updateWheelSlot(12, { label: 'x' })).error);
+  ok('updateWheelSlot: rejects unknown prize', !!(await s.updateWheelSlot(10, { prizeId: 'nope' })).error);
+  await q("UPDATE prizes SET win_rate = 0 WHERE prize_id = 'voucher_50k'");
+
   ok('ledger is append-only', await throws(() => q('UPDATE turn_ledger SET delta = 9')) && await throws(() => q('DELETE FROM turn_ledger')));
   ok('adjust cannot go negative', !!(await s.adjustTurns('crash', -5)).error);
   ok('bad input rejected, no crash', !!(await s.triggerAddTurn('a\0b', 1)).error && !!(await s.triggerAddTurn('x', 3e9)).error && !!(await s.triggerAddTurn('x', 0)).error && (await s.spin(5)).status === 404);
@@ -142,6 +156,9 @@ const all = (n, fn) => Promise.all(Array.from({ length: n }, (_, i) => fn(i)));
   // Trả DB về trạng thái mới để chạy test API
   await q('DROP SCHEMA public CASCADE'); await q('CREATE SCHEMA public');
   await migrate(admin);
+  // Migration 011 bật voucher slot (win_rate 0.01) — tắt về 0 cho các test cũ giữ nguyên kỳ vọng,
+  // các test voucher riêng ở dưới bật lại có kiểm soát.
+  await q("UPDATE prizes SET win_rate = 0 WHERE prize_id IN ('voucher_50k', 'voucher_100k', 'voucher_be_50k')");
   const s3 = createStore(url); await s3.seedDemo(); await s3.seedDemo();
   ok('seedDemo idempotent', (await s3.getUser('USR_001')).turns === 2);
   await s3.close(); await admin.end();
