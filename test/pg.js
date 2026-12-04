@@ -18,6 +18,9 @@ const all = (n, fn) => Promise.all(Array.from({ length: n }, (_, i) => fn(i)));
   await q('DROP SCHEMA public CASCADE'); await q('CREATE SCHEMA public');
   ok('migrate applies', (await migrate(admin)).length >= 2);
   ok('migrate idempotent', (await migrate(admin)).length === 0);
+  // Migration 011 bật voucher slot (win_rate 0.01) — tắt về 0 cho các test cũ giữ nguyên kỳ vọng;
+  // các test voucher riêng ở phần sau bật lại có kiểm soát.
+  await q("UPDATE prizes SET win_rate = 0 WHERE prize_id IN ('voucher_50k', 'voucher_100k', 'voucher_be_50k')");
   const s = createStore(url, { codeMode: 'generate', max: 20 });
   const only = (id) => q('UPDATE prizes SET weight = CASE WHEN prize_id = $1 THEN 1 ELSE 0 END', [id]);
   const stock = (id, n) => q('UPDATE prizes SET stock_total = $2 WHERE prize_id = $1', [id, n]);
@@ -156,8 +159,7 @@ const all = (n, fn) => Promise.all(Array.from({ length: n }, (_, i) => fn(i)));
   // Trả DB về trạng thái mới để chạy test API
   await q('DROP SCHEMA public CASCADE'); await q('CREATE SCHEMA public');
   await migrate(admin);
-  // Migration 011 bật voucher slot (win_rate 0.01) — tắt về 0 cho các test cũ giữ nguyên kỳ vọng,
-  // các test voucher riêng ở dưới bật lại có kiểm soát.
+  // Migration 011 lại bật voucher win_rate 0.01 trên schema mới — tắt lần nữa cho khối seedDemo
   await q("UPDATE prizes SET win_rate = 0 WHERE prize_id IN ('voucher_50k', 'voucher_100k', 'voucher_be_50k')");
   const s3 = createStore(url); await s3.seedDemo(); await s3.seedDemo();
   ok('seedDemo idempotent', (await s3.getUser('USR_001')).turns === 2);
